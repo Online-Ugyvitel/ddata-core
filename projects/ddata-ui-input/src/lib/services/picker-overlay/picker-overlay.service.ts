@@ -32,7 +32,9 @@ export class PickerOverlayService {
       positionStrategy,
       scrollStrategy: this.overlay.scrollStrategies.reposition(),
       hasBackdrop: false,
-      panelClass: ['dd-picker-panel', ...(config.panelClass ? [config.panelClass] : [])]
+      panelClass: ['dd-picker-panel', ...(config.panelClass ? [config.panelClass] : [])],
+      width: config.width,
+      minWidth: config.minWidth
     });
 
     this.decoratePane(overlayRef, config);

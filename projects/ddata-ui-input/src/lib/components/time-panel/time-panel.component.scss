@@ -1,0 +1,65 @@
+@use '../../styles/color-mode';
+@use '../../styles/form-control';
+@use '../../styles/picker-panel';
+
+// as wide as the field (the overlay pane gets its width), but at least 14rem
+:host {
+  @include picker-panel.surface;
+
+  width: 100%;
+  min-width: 14rem;
+}
+
+@include picker-panel.chips;
+@include picker-panel.fields;
+@include picker-panel.footer;
+
+.dd-time-panel-title {
+  font-size: var(--dcms-font-size-base, 0.875rem);
+  font-weight: 600;
+  color: var(--bs-body-color);
+}
+
+// 26px pill chips
+.dd-picker-chip {
+  min-height: var(--dcms-size-chip, 1.625rem);
+}
+
+// a time outside of min / max: not selectable, struck through
+.dd-picker-chip[aria-disabled='true'] {
+  color: var(--bs-secondary-color);
+  text-decoration: line-through;
+  cursor: not-allowed;
+
+  &:hover {
+    background: var(--bs-body-bg);
+  }
+}
+
+.dd-picker-fields.dd-time-fields-12 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+// AM / PM radio group, the checked one is marked like a pressed chip
+.dd-time-period {
+  display: flex;
+  gap: var(--dcms-space-0-25, 0.25rem);
+  align-items: center;
+  min-height: var(--dcms-size-input, 2rem);
+
+  .dd-picker-chip[aria-checked='true'] {
+    font-weight: 600;
+    color: var(--dcms-on-primary, var(--bs-white));
+    background: var(--dcms-primary-fill, var(--bs-primary));
+    border-color: var(--dcms-primary-fill, var(--bs-primary));
+  }
+}
+
+.dd-time-panel-error {
+  font-size: var(--dcms-font-size-sm, 0.75rem);
+  color: var(--bs-form-invalid-color, var(--bs-danger-text-emphasis));
+}
+
+.dd-picker-footer .dd-btn-neutral {
+  @include color-mode.neutral-button;
+}

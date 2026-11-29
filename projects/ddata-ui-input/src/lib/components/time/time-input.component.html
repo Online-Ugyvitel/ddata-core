@@ -1,13 +1,13 @@
+<!-- eslint-disable @angular-eslint/template/cyclomatic-complexity -->
 <div [class]="wrapperClass" [class.dd-field-inline]="layout === 'inline'">
-  @if (showLabel) {
-    <div class="dd-field-label-row">
-      <label [class]="labelClass" [for]="inputId"
-        >{{ _label }}
-        @if (_isRequired) {
-          <span class="dd-required" aria-hidden="true"> *</span>
-        }
-      </label>
+  @if (layout === 'inline') {
+    <!-- label column: label, help and error on the left, the control on the right -->
+    <div class="dd-field-label-col">
+      <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+      <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
     </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
   }
   <div [class]="inputBlockClass" class="dd-field-block">
     @if (isViewOnly) {
@@ -22,18 +22,19 @@
       }
     } @else {
       <div
+        #control
         class="dd-control"
         [class.dd-control-sm]="size === 'sm'"
         [class.is-invalid]="isInvalid"
         [class.is-disabled]="disabled"
+        [class.is-open]="isOpen"
       >
         @if (_prepend !== '') {
           <span class="dd-control-affix">{{ _prepend }}</span>
         }
         <input
+          #inputBox
           class="dd-control-input"
-          [matTimepicker]="timepicker"
-          [(ngModel)]="timeValue"
           [class]="inputClass"
           [id]="inputId"
           [attr.name]="inputId"
@@ -41,23 +42,58 @@
           [title]="_title"
           [disabled]="disabled"
           [type]="type"
+          [value]="displayValue"
           [autocomplete]="random"
+          role="combobox"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="isOpen"
+          [attr.aria-controls]="isOpen ? panelId : null"
           [attr.aria-invalid]="isInvalid || null"
           [attr.aria-required]="_isRequired || null"
           [attr.aria-describedby]="describedBy"
-          (timeChange)="setTime($event.value)"
-          (keyup)="validateField()"
-          #inputBox
+          (click)="open()"
+          (keydown)="onInputKeydown($event)"
+          (keyup)="onTyped($event)"
         />
-        <span class="dd-control-affix dd-control-icon" aria-hidden="true">
-          <fa-icon [icon]="icon.clock"></fa-icon>
-        </span>
+        @if (!disabled && showIcon) {
+          <button
+            type="button"
+            class="dd-control-icon"
+            [class]="buttonClass"
+            [attr.aria-label]="openLabel"
+            [attr.aria-expanded]="isOpen"
+            [attr.aria-controls]="isOpen ? panelId : null"
+            aria-haspopup="dialog"
+            (click)="toggle()"
+          >
+            <fa-icon [icon]="icon.clock" aria-hidden="true"></fa-icon>
+          </button>
+        }
         @if (_append !== '') {
           <span class="dd-control-affix">{{ _append }}</span>
         }
       </div>
     }
   </div>
+  @if (layout !== 'inline') {
+    <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
+  }
+</div>
+
+<ng-template #fieldLabel>
+  @if (showLabel) {
+    <div class="dd-field-label-row">
+      <label [class]="labelClass" [for]="inputId"
+        >{{ _label }}
+        @if (_isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+    </div>
+  }
+</ng-template>
+
+<ng-template #fieldMessages>
   @if (helpMessage !== '') {
     <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
   }
@@ -67,6 +103,21 @@
       <span>{{ errorMessage }}</span>
     </div>
   }
-</div>
+</ng-template>
 
-<mat-timepicker #timepicker [format]="format === 12 ? '12h' : '24h'"></mat-timepicker>
+<ng-template #panelTemplate>
+  <dd-time-panel
+    [value]="panelValue"
+    [step]="step"
+    [format]="format"
+    [min]="min"
+    [max]="max"
+    [quickPicks]="quickPicks"
+    [title]="pickerLabel"
+    [applyLabel]="applyLabel"
+    [cancelLabel]="cancelLabel"
+    [autoFocus]="true"
+    (valueChange)="onPanelValue($event)"
+    (cancelled)="close()"
+  ></dd-time-panel>
+</ng-template>

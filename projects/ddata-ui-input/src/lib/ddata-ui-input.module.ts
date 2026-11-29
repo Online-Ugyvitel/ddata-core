@@ -6,7 +6,6 @@ import { FormsModule } from '@angular/forms';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { DdataUiCommonModule } from '@netdjw/ddata-ui-common';
 import { ColorPickerComponent, ColorPickerDirective } from 'ngx-color-picker';
-import { MatTimepickerModule, provideNativeDateTimeAdapter } from '@dhutaryan/ngx-mat-timepicker';
 
 import { DdataCalendarPanelComponent } from './components/calendar-panel/calendar-panel.component';
 import { DdataInputCheckboxComponent } from './components/checkbox/checkbox.component';
@@ -24,6 +23,7 @@ import { DdataSelectComponent } from './components/select/select.component';
 import { DdataSimpleSelectComponent } from './components/select/simple-select/simple-select.component';
 import { DdataTextareaComponent } from './components/textarea/textarea.component';
 import { DdataInputTimeComponent } from './components/time/time-input.component';
+import { DdataTimePanelComponent } from './components/time-panel/time-panel.component';
 import { CharacterCounterComponent } from './components/character-counter/character-counter.component';
 import { WordCounterComponent } from './components/word-counter/word-counter.component';
 import { AutocompleteBoxComponent } from './components/autocomplete-box/autocomplete-box.component';
@@ -43,6 +43,7 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
     DdataInputDateRangeComponent,
     DdataInputSearchComponent,
     DdataInputTimeComponent,
+    DdataTimePanelComponent,
     DdataSelectComponent,
     DdataTextareaComponent,
     DdataSimpleSelectComponent,
@@ -63,7 +64,6 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
 
     // Third-party modules
     FontAwesomeModule,
-    MatTimepickerModule,
     OverlayModule,
     A11yModule,
 
@@ -83,6 +83,7 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
     DdataInputDateRangeComponent,
     DdataInputSearchComponent,
     DdataInputTimeComponent,
+    DdataTimePanelComponent,
     DdataSelectComponent,
     DdataTextareaComponent,
     DdataSimpleSelectComponent,
@@ -94,7 +95,6 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
     MultilanguageNameComponent,
     PasswordStrengthOMeterComponent,
     DescriptionPipe
-  ],
-  providers: [provideNativeDateTimeAdapter()]
+  ]
 })
 export class DdataUiInputModule {}

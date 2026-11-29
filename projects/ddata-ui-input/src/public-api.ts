@@ -54,5 +54,6 @@ export * from './lib/components/select/multiple-select/multiple-select.component
 export * from './lib/components/select/multiple-select/dialog/multiple-select-dialog.component';
 export * from './lib/components/textarea/textarea.component';
 export * from './lib/components/time/time-input.component';
+export * from './lib/components/time-panel/time-panel.component';
 
 export * from './lib/ddata-ui-input.module';

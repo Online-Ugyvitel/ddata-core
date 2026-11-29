@@ -442,9 +442,8 @@ export class User extends BaseModel {
 - **@fortawesome/angular-fontawesome** (>=0.7.0) - Icon components (used in checkbox, buttons)
 - **@fortawesome/fontawesome-svg-core** (>=1.2.30) - FontAwesome core library
 - **@fortawesome/free-solid-svg-icons** (>=5.14.0) - Solid icon set (check, square, calendar, clock icons)
-- **@angular/cdk** (>=22.1.1 <23) - Overlay and a11y primitives of the calendar panel (`PickerOverlayService`)
+- **@angular/cdk** (>=22.1.1 <23) - Overlay and a11y primitives of the calendar and time panels (`PickerOverlayService`)
 - **ngx-color-picker** (^20.0.0) - Advanced color picker with palettes and formats
-- **@dhutaryan/ngx-mat-timepicker** (^21.0.0) - Material Design time picker (replaces ngx-material-timepicker)
 
 **Utility Dependencies:**
 - **@netdjw/ddata-ui-common** (^0.1.20) - Shared UI utilities and base components
@@ -456,9 +455,8 @@ export class User extends BaseModel {
 
 - **@netdjw/ddata-core**: Without this, components won't have validation, field metadata, or model structure
 - **FontAwesome**: Provides consistent iconography across all input components
-- **@angular/cdk**: Positions the picker panels (calendar) in an overlay that dialogs never clip
+- **@angular/cdk**: Positions the picker panels (calendar, time) in an overlay that dialogs never clip
 - **ngx-color-picker**: Enables advanced color selection with RGB, HSL, HEX support  
-- **@dhutaryan/ngx-mat-timepicker**: Provides intuitive time selection with 12/24 hour formats
 - **moment**: Handles complex date operations and formatting consistently
 - **pluralize**: Enables intelligent word counting (e.g., "1 word" vs "2 words")
 
@@ -1014,41 +1012,47 @@ validationRules = {
 ### 5. DdataInputTimeComponent
 
 **Selector:** `dd-input-time`
-**Purpose:** Time picker using ngx-material-timepicker
+**Purpose:** Time field (`HH:mm`, 24 hour in the model) with a CDK overlay time panel (`dd-time-panel`): quick pick chips,
+hour and minute fields, AM / PM in 12 hour format; no long time list and no third-party timepicker.
 
 #### Inputs
-- `model: BaseModelInterface & FieldsInterface` - Data model (required)
-- `field: string` - Field name (default: 'isValid')
-- `disabled: boolean` - Disable input (default: false)
-- `isViewOnly: boolean` - Read-only mode (default: false)
-- `type: string` - Input type (default: 'text')
-- `inputClass: string` - Input CSS class (default: 'form-control')
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
-- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-light')
-- `showLabel: boolean` - Show label (default: true)
-- `autoFocus: boolean` - Auto focus on load (default: false)
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
-- `format: 12 | 24` - Time format (default: 24)
-- `append: string` - Text to append after input
-- `prepend: string` - Text to prepend before input
-- `labelText: string` - Override label text
+- `model: BaseModelInterface & FieldsInterface` - Data model (required; `null` is logged and ignored)
+- `field: string` - Field name (`'undefined'` → 'isValid')
+- `format: 12 | 24` - Display format of the panel (default: 24); the model is always 24 hour `HH:mm`
+- `step: number` - Minutes of one ↑ / ↓ step in the minute field of the panel (default: 15)
+- `quickPicks: Array<string>` - Chips of the panel (default: `['08:00', '09:00', '12:00', '15:00', '18:00']`)
+- `min`, `max: string | null` - Earliest / latest allowed time, `HH:mm` inclusive (default: null); chips outside are `aria-disabled`
+- `pickerLabel` ('Idő választása'), `applyLabel` ('Alkalmaz'), `cancelLabel` ('Mégse'), `openLabel` ('Időválasztó megnyitása')
+- `showIcon: boolean` (default: true), `buttonClass: string` (default: 'dd-control-button') - The clock icon button
+- `disabled`, `isViewOnly`, `type` ('text'), `showLabel`, `autoFocus`, `append`, `prepend`, `labelText`
+- `inputClass` ('form-control'), `labelClass` ('form-label'), `inputBlockClass` ('dd-field-control'), `wrapperClass` ('dd-field'), `viewOnlyClass` ('form-control border-0 bg-body-tertiary'), `inputBlockExtraClass` (deprecated, does nothing)
+- `helpText`, `errorText`, `errorSuggestion: string`, `size: 'md' | 'sm'`, `layout: 'stacked' | 'inline'` - Form field skeleton (`inline`: label, help and error in the `.dd-field-label-col` on the left)
 
 #### Outputs
-- `changed: EventEmitter<unknown>` - Emitted when time changes
+- `changed: EventEmitter<unknown>` - Emitted with the model when a picked, applied or typed time is valid
 
 #### Methods
+- `open()`, `close()`, `toggle()` - The panel
+- `setTime(time: Date | string | null): void` - Writes `HH:mm` (a Date by its local time; '' / null empties), validates, emits; an invalid (`25:61`) or out of range time is not written and the field gets into `validationErrors`
 - `validateField(): void` - Validates the field and emits changed event if valid
-- `setTime(time: string): void` - Sets time value and validates
+
+#### Behaviour
+- The field is `role="combobox"`, `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; a click, the clock icon button or Alt+↓ opens the panel (`role="dialog"`, `aria-modal="false"`, named "Idő választása: <label>"), not when `disabled` / `isViewOnly`.
+- Panel: chips (`aria-pressed` on the current value) → "Óra" → "Perc" (`inputmode="numeric"`, ↑/↓: one hour / `step` minutes, rolling over) → AM/PM `role="radiogroup"` (12 hour format) → "Mégse" / "Alkalmaz". A chip, Alkalmaz or Enter writes the model, emits `changed`, closes and focuses the field; Escape / Mégse closes without a change.
+- Typing (`keyup`) is always possible: a valid time is written at once (`8:07` → `08:07`), an invalid or out of range text is not written and marks the field invalid (`.is-invalid`).
+- The panel is as wide as the field, at least 14rem; tokens (`--dcms-*`) with Bootstrap fallbacks, `[data-bs-theme]` copied to the pane, no animation under `prefers-reduced-motion: reduce`.
+
+`dd-time-panel` (`DdataTimePanelComponent`) can be used alone: inputs `value` (`HH:mm`), `step`, `format`, `min`, `max`, `quickPicks`, `autoFocus`, `title`, `quickPicksLabel`, `hourLabel`, `minuteLabel`, `periodLabel`, `rangeLabel`, `applyLabel`, `cancelLabel`; outputs `valueChange: string` (24 hour `HH:mm`) and `cancelled`.
 
 #### Usage Example
-```typescript
-// Template
-<dd-input-time 
-  [model]="appointmentModel" 
+```html
+<dd-input-time
+  [model]="appointmentModel"
   field="startTime"
   [format]="12"
+  [step]="5"
+  min="08:00"
+  max="18:00"
   (changed)="onTimeChanged($event)">
 </dd-input-time>
 ```
@@ -2678,16 +2682,17 @@ Unless noted otherwise, the symbols below are exported from `@netdjw/ddata-ui-in
 
 | Symbol | Kind | Selector / Notes | Exported by NgModule |
 |--------|------|------------------|----------------------|
-| `DdataUiInputModule` | NgModule | import once where inputs are used; provides `provideNativeDateTimeAdapter()` | - |
+| `DdataUiInputModule` | NgModule | import once where inputs are used; no providers (the picker panels need only `@angular/cdk`) | - |
 | `DdataInputComponent` | component | `dd-input` | yes |
 | `DdataInputCheckboxComponent` | component | `dd-input-checkbox` | yes |
 | `DdataInputColorComponent` | component | `dd-input-color` | yes |
 | `DdataInputDateComponent` | component | `dd-input-date` | yes |
 | `DdataInputDateRangeComponent` | component | `dd-input-date-range` | yes |
 | `DdataCalendarPanelComponent` | component | `dd-calendar-panel` (calendar grid: `value`, `min`, `max`, `weekStart`, `rangeStart`, `rangeEnd`, `autoFocus`; outputs `valueChange`, `monthChange`, `hoverChange`) | yes |
-| `PickerOverlayService` / `PickerOverlayRef` / `PickerOverlayConfigInterface` | service / class / interface | `open({ origin, template, viewContainerRef?, ariaLabel, role, panelClass?, id?, returnFocusTo? })` → `PickerOverlayRef` (`closed`, `close()`, `isOpen`, `id`, `updatePosition()`); CDK overlay below the field, closes on Escape / outside click | - |
+| `PickerOverlayService` / `PickerOverlayRef` / `PickerOverlayConfigInterface` | service / class / interface | `open({ origin, template, viewContainerRef?, ariaLabel, role, panelClass?, id?, returnFocusTo?, width?, minWidth? })` → `PickerOverlayRef` (`closed`, `close()`, `isOpen`, `id`, `updatePosition()`); CDK overlay below the field, closes on Escape / outside click | - |
 | `DateStructInterface`, `DdQuickPick`, `DdRangeQuickPick`, `DdDateTimeValueInterface`, `DdDateRangeValueInterface`, `CalendarDayInterface` | models | date picker types | - |
 | `DdataInputTimeComponent` | component | `dd-input-time` | yes |
+| `DdataTimePanelComponent` | component | `dd-time-panel` (time panel: `value`, `step`, `format`, `min`, `max`, `quickPicks`, `autoFocus`, labels; outputs `valueChange`, `cancelled`) | yes |
 | `DdataTextareaComponent` | component | `dd-textarea` | yes |
 | `DdataSelectComponent` | component | `dd-select` (wrapper, delegates by `mode`) | yes |
 | `DdataSimpleSelectComponent` | component | `dd-simple-select` | yes |

@@ -122,6 +122,20 @@ describe('PickerOverlayService', () => {
     expect(() => ref.updatePosition()).not.toThrow();
   });
 
+  it('should size the pane with width and minWidth', () => {
+    openTemplate({ width: 320, minWidth: '14rem' });
+
+    expect(pane().style.width).toBe('320px');
+    expect(pane().style.minWidth).toBe('14rem');
+  });
+
+  it('should leave the pane size to its content by default', () => {
+    openTemplate();
+
+    expect(pane().style.width).toBe('');
+    expect(pane().style.minWidth).toBe('');
+  });
+
   it('should set no aria-modal and no theme for a listbox outside of a theme boundary', () => {
     host.origin.nativeElement.parentElement.removeAttribute('data-bs-theme');
     openTemplate({ role: 'listbox' });

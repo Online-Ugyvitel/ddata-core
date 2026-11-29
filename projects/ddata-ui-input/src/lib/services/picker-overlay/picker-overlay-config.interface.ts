@@ -15,6 +15,10 @@ export interface PickerOverlayConfigInterface {
   viewContainerRef?: ViewContainerRef;
   /** The id of the overlay pane, for the `aria-controls` of the field. */
   id?: string;
+  /** The width of the overlay pane (a number is px), e.g. the width of the field. */
+  width?: number | string;
+  /** The minimum width of the overlay pane (a number is px), e.g. `'14rem'`. */
+  minWidth?: number | string;
   /** Gets the focus back after closing; the first input or button of the origin by default. */
   returnFocusTo?: HTMLElement | null;
 }

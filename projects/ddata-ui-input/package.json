@@ -37,7 +37,6 @@
     "@netdjw/ddata-ui-common": "^0.1.20",
     "moment": "^2.27.0",
     "ngx-color-picker": "^20.0.0",
-    "@dhutaryan/ngx-mat-timepicker": "^21.0.0",
     "@angular/localize": ">=12.2.11",
     "pluralize": "^8.0.0"
   },
