@@ -216,6 +216,39 @@ describe('DdataInputDateRangeComponent', () => {
       );
     });
 
+    it('should keep the label, the help and the error in the label column of the inline layout', () => {
+      model.getFieldErrorMessage = () => 'Hibás időszak.';
+      model.validationErrors = ['date_from'];
+      render({ layout: 'inline', helpText: 'Súgó' });
+      const wrapper: HTMLElement = fixture.nativeElement.querySelector('.dd-field-inline');
+      const column = wrapper.querySelector(':scope > .dd-field-label-col');
+
+      expect(wrapper.children.length).toBe(2);
+      expect(wrapper.children[0]).toBe(column);
+      expect(wrapper.children[1].classList).toContain('dd-field-block');
+      expect(Array.from(column.children).map((child) => child.classList[0])).toEqual([
+        'dd-field-label-row',
+        'form-text',
+        'invalid-feedback'
+      ]);
+    });
+
+    it('should render the help and the error after the control in the stacked layout', () => {
+      model.getFieldErrorMessage = () => 'Hibás időszak.';
+      model.validationErrors = ['date_from'];
+      render({ helpText: 'Súgó' });
+      const wrapper: HTMLElement = fixture.nativeElement.querySelector('.dd-field');
+
+      expect(wrapper.querySelector('.dd-field-label-col')).toBeNull();
+      expect(
+        Array.from(wrapper.children).map((child) =>
+          ['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback'].find((name) =>
+            child.classList.contains(name)
+          )
+        )
+      ).toEqual(['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback']);
+    });
+
     it('should not throw without model and fields', () => {
       fixture.componentRef.setInput('model', null);
       fixture.componentRef.setInput('field', 'undefined');

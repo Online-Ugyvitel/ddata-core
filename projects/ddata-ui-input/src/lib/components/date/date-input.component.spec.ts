@@ -1424,6 +1424,42 @@ describe('DdataInputDateComponent', () => {
       expect(query('.dd-field').classList).toContain('dd-field-inline');
     });
 
+    it('should keep the label, the help and the error in the label column of the inline layout', () => {
+      render({
+        model: buildModel({ errors: [FIELD], message: 'Hibás dátum.' }),
+        layout: 'inline',
+        helpText: 'Súgó'
+      });
+      const wrapper = query('.dd-field-inline');
+      const column = wrapper.querySelector(':scope > .dd-field-label-col');
+
+      expect(wrapper.children.length).toBe(2);
+      expect(wrapper.children[0]).toBe(column);
+      expect(wrapper.children[1].matches('.dd-field-block.dd-field-control')).toBe(true);
+      expect(Array.from(column.children).map((child) => child.classList[0])).toEqual([
+        'dd-field-label-row',
+        'form-text',
+        'invalid-feedback'
+      ]);
+      expect(describedBy()).toEqual([
+        column.querySelector('.form-text').id,
+        column.querySelector('.invalid-feedback').id
+      ]);
+    });
+
+    it('should render the help and the error after the control in the stacked layout', () => {
+      render({ model: buildModel({ errors: [FIELD], message: 'Hibás dátum.' }), helpText: 'Súgó' });
+
+      expect(query('.dd-field-label-col')).toBeNull();
+      expect(
+        Array.from(query('.dd-field').children).map((child) =>
+          ['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback'].find((name) =>
+            child.classList.contains(name)
+          )
+        )
+      ).toEqual(['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback']);
+    });
+
     it('should apply the overridden legacy classes', () => {
       render({ wrapperClass: 'my-wrapper', labelClass: 'my-label', inputBlockClass: 'my-block' });
 

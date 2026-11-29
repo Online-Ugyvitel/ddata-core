@@ -94,7 +94,7 @@ quickPicks: Array<DdQuickPick> = [
 | `autoFocus` | `boolean` | no | `false` | Set autofocus on the element. |
 | `helpText` / `errorText` / `errorSuggestion` | `string` | no | `''` | Help text, error message override and suggestion of the form field skeleton. |
 | `size` | `'md' \| 'sm'` | no | `md` | Control height (32 / 28 px). |
-| `layout` | `'stacked' \| 'inline'` | no | `stacked` | Label above, or label column on the left. |
+| `layout` | `'stacked' \| 'inline'` | no | `stacked` | Label above, or a label column (label, help, error; `.dd-field-label-col`) on the left and the control on the right. |
 | `inputClass` | `string` | no | `form-control` | Class of `input` element. |
 | `labelClass` | `string` | no | `form-label` | Class of `label` element. |
 | `inputBlockClass` | `string` | no | `dd-field-control` | Class of the control block. |
