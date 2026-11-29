@@ -10,6 +10,7 @@ import {
 import { NgFor } from '@angular/common';
 import { By } from '@angular/platform-browser';
 import { Observable, of } from 'rxjs';
+import { faPen } from '@fortawesome/free-solid-svg-icons';
 import { BaseModel } from '@netdjw/ddata-core';
 import { DdataUiNoDataComponent } from '@netdjw/ddata-ui-common';
 
@@ -103,9 +104,13 @@ describe('DdataUiModalDialogComponent', () => {
     expect(component.model).toEqual(new BaseModel());
     expect(component.dialogContent).toEqual(new DialogContentItem(DdataUiNoDataComponent, {}));
     expect(component.overlayClickCloseDialog).toBe(true);
-    expect(component.closeButtonText).toBe('Close');
+    expect(component.closeButtonText).toBe('Bezárás');
     expect(component.closeButtonClass).toBe('btn dd-btn-neutral close');
     expect(component.icon.close).toBeDefined();
+    expect(component.size).toBe('md');
+    expect(component.titleIcon).toBeNull();
+    expect(component.subtitle).toBe('');
+    expect(component.initialFocus).toBe('first');
   });
 
   describe('showDialog setter', () => {
@@ -941,7 +946,7 @@ describe('DdataUiModalDialogComponent rendered in a host', () => {
     it('should label the icon-only close button', () => {
       render({ show: true });
 
-      expect(query('.modal-header button').getAttribute('aria-label')).toBe('Close');
+      expect(query('.modal-header button').getAttribute('aria-label')).toBe('Bezárás');
     });
 
     it('should render the close button with the colour-mode-aware class', () => {
@@ -960,7 +965,7 @@ describe('DdataUiModalDialogComponent rendered in a host', () => {
         'btn',
         'btn-close'
       ]);
-      expect(query('.modal-header button').getAttribute('aria-label')).toBe('Close');
+      expect(query('.modal-header button').getAttribute('aria-label')).toBe('Bezárás');
     });
   });
 
@@ -1081,6 +1086,8 @@ describe('DdataUiModalDialogComponent rendered in a host', () => {
     it('should wrap Shift+Tab from the first focusable element to the last', () => {
       openWithForm();
       const inputs = Array.from(element.querySelectorAll<HTMLElement>('.form-content input'));
+
+      closeButton().focus();
       const event = keydown('Tab', true);
 
       expect(event.defaultPrevented).toBe(true);
@@ -1105,6 +1112,28 @@ describe('DdataUiModalDialogComponent rendered in a host', () => {
       keydown('Tab', true);
 
       expect(document.activeElement.getAttribute('name')).toBe('last');
+    });
+
+    it('should focus the first input of the content on open', () => {
+      openWithForm();
+
+      expect(document.activeElement.getAttribute('name')).toBe('first');
+    });
+
+    it('should focus the close button when the content has nothing focusable', () => {
+      render({ show: true });
+
+      expect(document.activeElement).toBe(closeButton());
+    });
+
+    it('should lock the scrolling of the page while it is open', () => {
+      render({ show: true });
+
+      expect(document.body.style.overflow).toBe('hidden');
+
+      keydown('Escape');
+
+      expect(document.body.style.overflow).toBe('');
     });
 
     it('should pull the focus back into the dialog when it is outside', () => {
@@ -1159,5 +1188,142 @@ describe('DdataUiModalDialogComponent rendered in a host', () => {
       expect(document.activeElement).toBe(outside);
       outside.remove();
     });
+  });
+
+  describe('header, size and footer', () => {
+    it('should render no title icon, no subtitle and no footer by default', () => {
+      render({ show: true });
+
+      expect(query('.dd-modal-title-icon')).toBeNull();
+      expect(query('.dd-modal-subtitle')).toBeNull();
+      expect(query('.modal-footer').childNodes.length).toBe(0);
+      expect(query('.modal-footer').matches(':empty')).toBe(true);
+    });
+
+    it('should render the title icon hidden from assistive technology, outside the label', () => {
+      dialog.titleIcon = faPen;
+      dialog.subtitle = 'Az adatok módosítása';
+      render({ show: true });
+      const icon = query('.dd-modal-title-icon');
+      const label = element.querySelector(`#${dialog.titleId}`);
+
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+      expect(icon.querySelector('svg').getAttribute('data-icon')).toBe(faPen.iconName);
+      expect(label.contains(icon)).toBe(false);
+      expect(label.textContent.trim()).toBe('Edit item');
+      expect(query('.dd-modal-subtitle').textContent.trim()).toBe('Az adatok módosítása');
+    });
+
+    it.each(['sm', 'md', 'lg', 'xl'])('should size the dialog with the "%s" class', (size) => {
+      dialog.size = size;
+      render({ show: true });
+      const dialogBox = query('.modal-dialog');
+
+      expect(dialogBox.classList.contains(`dd-modal-${size}`)).toBe(true);
+      expect(dialogBox.classList.contains('modal-lg')).toBe(false);
+    });
+
+    it('should read the scrim, the sizes and the hidden empty footer from the styles', () => {
+      const styles = (
+        DdataUiModalDialogComponent as unknown as { ɵcmp: { styles: Array<string> } }
+      ).ɵcmp.styles
+        .join('\n')
+        .replace(/%NS%/g, '');
+
+      expect(styles).toMatch(/var\(--dcms-scrim,\s*rgba\(0,\s*0,\s*0,\s*0?\.5\)\)/);
+      expect(styles).not.toMatch(/rgba\(0,\s*0,\s*0,\s*0?\.85\)/);
+      expect(styles).not.toMatch(/max-width:\s*1000px/);
+      expect(styles).toMatch(/\.modal-footer[^{]*:empty[^{]*\{\s*display:\s*none/);
+      expect(styles).toMatch(/\.dd-modal-xl[^{]*\{[^}]*--bs-modal-width:\s*1140px/);
+    });
+  });
+});
+
+@Component({
+  selector: 'dd-test-footer-host',
+  imports: [DdataUiDialogModule],
+  template: `<dd-modal-dialog
+    [dialogContent]="content"
+    [initialFocus]="initialFocus"
+    [showDialog]="show"
+  >
+    <div ddModalFooter>
+      <button type="button" class="cancel" (click)="show = false">Mégse</button>
+      <button type="button" class="save" (click)="saves = saves + 1">Mentés</button>
+    </div>
+  </dd-modal-dialog>`
+})
+class TestFooterHostComponent {
+  content: DialogContentItem = new DialogContentItem(TestFormContentComponent, {});
+  show = false;
+  initialFocus = 'first';
+  saves = 0;
+}
+
+describe('DdataUiModalDialogComponent with a footer', () => {
+  let hostFixture: ComponentFixture<TestFooterHostComponent>;
+  let host: TestFooterHostComponent;
+  let element: HTMLElement;
+  const render = (changes: Partial<TestFooterHostComponent> = {}): void => {
+    Object.assign(host, changes);
+    hostFixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    hostFixture.detectChanges();
+  };
+  const query = (selector: string): HTMLElement | null => element.querySelector(selector);
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [TestFooterHostComponent] });
+    hostFixture = TestBed.createComponent(TestFooterHostComponent);
+    host = hostFixture.componentInstance;
+    element = hostFixture.nativeElement;
+    hostFixture.detectChanges();
+  });
+
+  it('should not render the projected footer while closed', () => {
+    expect(query('[ddModalFooter]')).toBeNull();
+  });
+
+  it('should project the [ddModalFooter] element into the footer', () => {
+    render({ show: true });
+    const footer = query('.modal-footer');
+
+    expect(footer.matches(':empty')).toBe(false);
+    expect(footer.querySelector('[ddModalFooter] .save').textContent.trim()).toBe('Mentés');
+    expect(footer.querySelector('[ddModalFooter]').lastElementChild).toBe(
+      footer.querySelector('.save')
+    );
+  });
+
+  it('should keep the content component working next to the footer', () => {
+    render({ show: true });
+
+    expect(query('.modal-body .form-content')).not.toBeNull();
+    expect(document.activeElement.getAttribute('name')).toBe('first');
+
+    query('.save').click();
+    hostFixture.detectChanges();
+
+    expect(host.saves).toBe(1);
+  });
+
+  it('should focus the first footer button with initialFocus="footer"', () => {
+    render({ initialFocus: 'footer', show: true });
+
+    expect(document.activeElement).toBe(query('.modal-footer .cancel'));
+  });
+
+  it('should close and give the focus back from a footer button', () => {
+    const opener = document.createElement('button');
+
+    document.body.appendChild(opener);
+    opener.focus();
+    render({ show: true });
+
+    query('.cancel').click();
+    hostFixture.detectChanges();
+
+    expect(query('.modal')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
   });
 });

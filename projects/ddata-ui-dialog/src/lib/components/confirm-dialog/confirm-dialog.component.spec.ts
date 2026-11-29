@@ -7,6 +7,7 @@ import {
   platformBrowserDynamicTesting
 } from '@angular/platform-browser-dynamic/testing';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
+import { faSave } from '@fortawesome/free-solid-svg-icons';
 import { DdataUiConfirmDialogComponent } from './confirm-dialog.component';
 import { DialogType } from '../../models/dialog/dialog.interface';
 import { DdataUiDialogModule } from '../../ddata-ui-dialog.module';
@@ -51,9 +52,14 @@ describe('DdataUiConfirmDialogComponent', () => {
       expect(component.showDialog).toBe(false);
       expect(component.overlayClickCloseDialog).toBe(true);
       expect(component.successButtonText).toBe('OK');
-      expect(component.cancelButtonText).toBe('Cancel');
-      expect(component.closeButtonText).toBe('Close');
+      expect(component.cancelButtonText).toBe('Mégse');
+      expect(component.closeButtonText).toBe('Bezárás');
       expect(component.closeButtonClass).toBe('btn dd-btn-neutral close');
+      expect(component.size).toBe('md');
+      expect(component.titleIcon).toBeNull();
+      expect(component.subtitle).toBe('');
+      expect(component.initialFocus).toBe('cancel');
+      expect(component.alternativeButtonText).toBe('');
     });
 
     it('should render the close button with the colour-mode-aware class and its aria-label', () => {
@@ -74,7 +80,7 @@ describe('DdataUiConfirmDialogComponent', () => {
       const close: HTMLButtonElement = element.querySelector('.modal-header button');
 
       expect(Array.from(close.classList).sort()).toEqual(['btn', 'btn-close']);
-      expect(close.getAttribute('aria-label')).toBe('Close');
+      expect(close.getAttribute('aria-label')).toBe('Bezárás');
     });
 
     it('should have confirmed property set to false', () => {
@@ -86,6 +92,7 @@ describe('DdataUiConfirmDialogComponent', () => {
       expect(component.icon.close).toBeDefined();
       expect(component.icon.info).toBeDefined();
       expect(component.icon.alert).toBeDefined();
+      expect(component.icon.delete).toBeDefined();
     });
   });
 
@@ -332,7 +339,8 @@ describe('DdataUiConfirmDialogComponent', () => {
 
   describe('rendered dialog', () => {
     const open = (inputs: Record<string, unknown> = {}): void => {
-      Object.entries({ showDialog: true, ...inputs }).forEach(([key, value]) =>
+      // showDialog last: the dialog reads its other inputs when it opens
+      Object.entries({ ...inputs, showDialog: true }).forEach(([key, value]) =>
         fixture.componentRef.setInput(key, value)
       );
       fixture.detectChanges();
@@ -340,6 +348,9 @@ describe('DdataUiConfirmDialogComponent', () => {
     const query = (selector: string): HTMLElement | null => element.querySelector(selector);
     const footerButtons = (): Array<HTMLButtonElement> =>
       Array.from(element.querySelectorAll('.modal-footer button'));
+    // the primary button is the last element of the footer
+    const confirmButton = (): HTMLButtonElement => footerButtons()[footerButtons().length - 1];
+    const titleIcon = (): HTMLElement | null => query('.modal-header fa-icon.dd-modal-title-icon');
     const overlay = (): HTMLElement => query('.modal-overlay');
 
     it('should not render the dialog and keep the overlay inactive while hidden', () => {
@@ -357,7 +368,7 @@ describe('DdataUiConfirmDialogComponent', () => {
 
     it('should render custom button labels', () => {
       open({ successButtonText: 'Yes', cancelButtonText: 'No', closeButtonText: 'Dismiss' });
-      const [confirmButton, cancelButton] = footerButtons();
+      const [cancelButton, confirmButton] = footerButtons();
 
       expect(confirmButton.textContent.trim()).toBe('Yes');
       expect(cancelButton.textContent.trim()).toBe('No');
@@ -366,43 +377,164 @@ describe('DdataUiConfirmDialogComponent', () => {
 
     describe('type', () => {
       it.each([
-        ['message', 'text-primary', 'btn-primary', true],
-        ['warning', 'text-primary', 'btn-primary', false],
-        ['delete', 'text-danger', 'btn-danger', true]
+        ['message', 'dialog', 'btn-primary', 'info'],
+        ['warning', 'alertdialog', 'btn-primary', 'alert'],
+        ['delete', 'alertdialog', 'btn-danger', 'delete']
       ])(
-        'should style a "%s" dialog with %s / %s and show the icon: %s',
-        (type, iconClass, buttonClass, hasIcon) => {
+        'should render a "%s" dialog as %s with a %s primary button and the %s title icon',
+        (type, role, buttonClass, icon) => {
           open({ type });
-          const iconContainer = query('.icon-container');
-          const [confirmButton, cancelButton] = footerButtons();
+          const [cancelButton, primaryButton] = footerButtons();
 
-          expect(iconContainer.classList.contains(iconClass)).toBe(true);
-          expect(confirmButton.classList.contains(buttonClass)).toBe(true);
-          expect(!!iconContainer.querySelector('fa-icon')).toBe(hasIcon);
-          expect(cancelButton.textContent.trim()).toBe('Cancel');
+          expect(query('.modal').getAttribute('role')).toBe(role);
+          expect(primaryButton.classList.contains(buttonClass)).toBe(true);
+          expect(cancelButton.textContent.trim()).toBe('Mégse');
+          expect(cancelButton.classList.contains('dd-btn-neutral')).toBe(true);
+          expect(titleIcon().querySelector('svg').getAttribute('data-icon')).toBe(
+            component.icon[icon].iconName
+          );
+          expect(titleIcon().classList.contains(`dd-modal-title-icon-${type}`)).toBe(true);
         }
       );
 
-      it('should render only the confirm button without styling for an unknown type', () => {
+      it('should no longer render an icon in the body', () => {
+        open({ type: 'delete' });
+
+        expect(query('.modal-body fa-icon')).toBeNull();
+        expect(query('.icon-container')).toBeNull();
+      });
+
+      it('should render only the confirm button without styling or icon for an unknown type', () => {
         open({ type: 'custom' });
         const buttons = footerButtons();
-        const iconContainer = query('.icon-container');
 
         expect(buttons.length).toBe(1);
         expect(buttons[0].className.trim()).toBe('btn');
-        expect(iconContainer.classList.contains('text-primary')).toBe(false);
-        expect(iconContainer.classList.contains('text-danger')).toBe(false);
-        expect(iconContainer.querySelector('fa-icon')).toBeNull();
+        expect(titleIcon()).toBeNull();
+        expect(query('.modal').getAttribute('role')).toBe('dialog');
       });
 
-      it.each([
-        ['delete', 'alert'],
-        ['message', 'info']
-      ])('should render the %s dialog with the %s icon', (type, icon) => {
-        open({ type });
-        const svg = query('.icon-container fa-icon svg');
+      it('should use the given titleIcon instead of the default of the type', () => {
+        open({ type: 'delete', titleIcon: faSave });
 
-        expect(svg.getAttribute('data-icon')).toBe(component.icon[icon].iconName);
+        expect(titleIcon().querySelector('svg').getAttribute('data-icon')).toBe(faSave.iconName);
+      });
+
+      it('should fall back to the default icon of the type for an empty titleIcon', () => {
+        open({ type: 'warning', titleIcon: null });
+
+        expect(component.headerIcon).toBe(component.icon.alert);
+        expect(titleIcon()).not.toBeNull();
+      });
+    });
+
+    describe('footer', () => {
+      it('should put the primary button last, after the cancel button', () => {
+        open({ type: 'delete', successButtonText: 'Törlés' });
+        const footer = query('.modal-footer');
+
+        expect(footer.lastElementChild).toBe(confirmButton());
+        expect(confirmButton().textContent.trim()).toBe('Törlés');
+        expect(footerButtons().map((button) => button.textContent.trim())).toEqual([
+          'Mégse',
+          'Törlés'
+        ]);
+      });
+
+      it('should not render the alternative button without its text', () => {
+        open();
+
+        expect(query('.dd-modal-alternative')).toBeNull();
+      });
+
+      it('should render the alternative button first and emit alternative once on click', () => {
+        const alternativeSpy = vi.fn();
+        const pressedSpy = vi.fn();
+        const confirmSpy = vi.fn();
+        const changeSpy = vi.fn();
+
+        component.alternative.subscribe(alternativeSpy);
+        component.pressed.subscribe(pressedSpy);
+        component.confirm.subscribe(confirmSpy);
+        component.showDialogChange.subscribe(changeSpy);
+        open({ alternativeButtonText: 'Mentés nélkül kilépés', successButtonText: 'Mentés' });
+        const alternative = footerButtons()[0];
+
+        expect(alternative.classList.contains('dd-modal-alternative')).toBe(true);
+        expect(alternative.textContent.trim()).toBe('Mentés nélkül kilépés');
+        expect(footerButtons().map((button) => button.textContent.trim())).toEqual([
+          'Mentés nélkül kilépés',
+          'Mégse',
+          'Mentés'
+        ]);
+
+        // a fast double click
+        alternative.click();
+        alternative.click();
+        fixture.detectChanges();
+
+        expect(alternativeSpy).toHaveBeenCalledTimes(1);
+        expect(changeSpy).toHaveBeenCalledExactlyOnceWith(false);
+        expect(pressedSpy).not.toHaveBeenCalled();
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(query('.modal')).toBeNull();
+      });
+    });
+
+    describe('header', () => {
+      it('should render the subtitle only when it is given', () => {
+        open();
+
+        expect(query('.dd-modal-subtitle')).toBeNull();
+
+        fixture.componentRef.setInput('subtitle', 'A művelet nem vonható vissza.');
+        fixture.detectChanges();
+
+        expect(query('.dd-modal-subtitle').textContent.trim()).toBe(
+          'A művelet nem vonható vissza.'
+        );
+      });
+
+      it.each(['sm', 'md', 'lg', 'xl'])('should size the dialog with the "%s" class', (size) => {
+        open({ size });
+        const dialog = query('.modal-dialog');
+
+        expect(dialog.classList.contains(`dd-modal-${size}`)).toBe(true);
+        expect(dialog.classList.contains('modal-md')).toBe(false);
+        expect(dialog.classList.contains('modal-lg')).toBe(false);
+      });
+
+      it('should use the md size by default', () => {
+        open();
+
+        expect(query('.modal-dialog').classList.contains('dd-modal-md')).toBe(true);
+      });
+    });
+
+    describe('initial focus', () => {
+      it('should focus the cancel button by default', () => {
+        open({ type: 'delete' });
+
+        expect(document.activeElement).toBe(footerButtons()[0]);
+        expect(document.activeElement.textContent.trim()).toBe('Mégse');
+      });
+
+      it('should focus the primary button with initialFocus="confirm"', () => {
+        open({ type: 'delete', initialFocus: 'confirm' });
+
+        expect(document.activeElement).toBe(confirmButton());
+      });
+
+      it('should focus the first focusable element (the close button) with initialFocus="first"', () => {
+        open({ type: 'delete', initialFocus: 'first' });
+
+        expect(document.activeElement).toBe(query('.modal-header button'));
+      });
+
+      it('should fall back to the first focusable element without a cancel button', () => {
+        open({ type: 'custom' });
+
+        expect(document.activeElement).toBe(query('.modal-header button'));
       });
     });
 
@@ -414,7 +546,7 @@ describe('DdataUiConfirmDialogComponent', () => {
       component.pressed.subscribe(pressedSpy);
       open();
 
-      footerButtons()[0].click();
+      confirmButton().click();
       fixture.detectChanges();
 
       expect(confirmSpy).toHaveBeenCalledTimes(1);
@@ -429,11 +561,11 @@ describe('DdataUiConfirmDialogComponent', () => {
       component.confirm.subscribe(confirmSpy);
       component.pressed.subscribe(pressedSpy);
       open();
-      const confirmButton = footerButtons()[0];
+      const primary = confirmButton();
 
       // both clicks land before change detection removes the button
-      confirmButton.click();
-      confirmButton.click();
+      primary.click();
+      primary.click();
       fixture.detectChanges();
 
       expect(confirmSpy).toHaveBeenCalledTimes(1);
@@ -458,20 +590,20 @@ describe('DdataUiConfirmDialogComponent', () => {
 
       component.confirm.subscribe(confirmSpy);
       open();
-      footerButtons()[0].click();
+      confirmButton().click();
       fixture.detectChanges();
 
       // the parent resets its one-way binding (e.g. on `pressed`) and opens the dialog again
       fixture.componentRef.setInput('showDialog', false);
       open();
-      footerButtons()[0].click();
+      confirmButton().click();
       fixture.detectChanges();
 
       expect(confirmSpy).toHaveBeenCalledTimes(2);
     });
 
     it.each([
-      ['cancel button', '.modal-footer .btn-secondary'],
+      ['cancel button', '.modal-footer .dd-btn-neutral'],
       ['header close button', '.modal-header button']
     ])('should emit pressed(false) without confirm and close on the %s', (_name, selector) => {
       const confirmSpy = vi.fn();
@@ -525,6 +657,39 @@ describe('DdataUiConfirmDialogComponent', () => {
         expect(dialog.getAttribute('aria-modal')).toBe('true');
         expect(labelId).toBe(component.titleId);
         expect(element.querySelector(`#${labelId}`).textContent.trim()).toBe('Confirm action');
+        expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+      });
+
+      it.each(['delete', 'warning'])(
+        'should expose a "%s" dialog as an alertdialog described by its content',
+        (type) => {
+          open({ type, title: 'Törlés', content: 'Biztosan törlöd?' });
+          const dialog = query('[role="alertdialog"]');
+          const descriptionId = dialog.getAttribute('aria-describedby');
+
+          expect(dialog.getAttribute('aria-modal')).toBe('true');
+          expect(descriptionId).toBe(component.contentId);
+          expect(element.querySelector(`#${descriptionId}`).textContent.trim()).toBe(
+            'Biztosan törlöd?'
+          );
+          expect(query('[role="dialog"]')).toBeNull();
+        }
+      );
+
+      it('should keep the decorative title icon out of the accessible name', () => {
+        open({ type: 'delete', title: 'Fájl törlése' });
+        const dialog = query('[role="alertdialog"]');
+        const label = element.querySelector(`#${dialog.getAttribute('aria-labelledby')}`);
+
+        expect(titleIcon().getAttribute('aria-hidden')).toBe('true');
+        expect(label.contains(titleIcon())).toBe(false);
+        expect(label.textContent.trim()).toBe('Fájl törlése');
+      });
+
+      it('should give the content of every dialog instance a unique id', () => {
+        const other = TestBed.createComponent(DdataUiConfirmDialogComponent).componentInstance;
+
+        expect(other.contentId).not.toBe(component.contentId);
       });
 
       it('should give every dialog instance a unique title id', () => {
@@ -536,7 +701,43 @@ describe('DdataUiConfirmDialogComponent', () => {
       it('should label the icon-only close button', () => {
         open();
 
-        expect(query('.modal-header button').getAttribute('aria-label')).toBe('Close');
+        expect(query('.modal-header button').getAttribute('aria-label')).toBe('Bezárás');
+      });
+    });
+
+    describe('styles', () => {
+      const styles = (): string =>
+        (
+          DdataUiConfirmDialogComponent as unknown as { ɵcmp: { styles: Array<string> } }
+        ).ɵcmp.styles
+          .join('\n')
+          // the placeholder of the CSS variable namespace of the application
+          .replace(/%NS%/g, '');
+
+      it('should use the --dcms-scrim token for the overlay instead of the fixed dark colour', () => {
+        expect(styles()).toMatch(/\.modal-overlay[^{]*\{[^}]*background:\s*var\(--dcms-scrim,/);
+        expect(styles()).toMatch(/var\(--dcms-scrim,\s*rgba\(0,\s*0,\s*0,\s*0?\.5\)\)/);
+        expect(styles()).not.toMatch(/rgba\(0,\s*0,\s*0,\s*0?\.85\)/);
+        expect(styles()).not.toMatch(/max-width:\s*1000px/);
+      });
+
+      it('should turn the opening animation off for reduced motion', () => {
+        expect(styles()).toMatch(
+          /@media \(prefers-reduced-motion: ?reduce\)\s*\{[^}]*animation:\s*none/
+        );
+      });
+
+      it('should read the z-index values and the sizes from CSS variables', () => {
+        expect(styles()).toMatch(/var\(--dd-modal-z-index,\s*9901\)/);
+        expect(styles()).toMatch(/var\(--dd-modal-overlay-z-index,\s*9900\)/);
+        expect(styles()).toMatch(/\.dd-modal-md[^{]*\{[^}]*--bs-modal-width:\s*32\.5rem/);
+        expect(styles()).toMatch(/\.dd-modal-lg[^{]*\{[^}]*--bs-modal-width:\s*47\.5rem/);
+      });
+
+      it('should colour the delete icon and the danger button from the tokens', () => {
+        expect(styles()).toContain('var(--dcms-destructive-color');
+        expect(styles()).toContain('var(--dcms-danger-fill');
+        expect(styles()).toContain('var(--dcms-on-danger');
       });
     });
   });
@@ -630,8 +831,8 @@ describe('DdataUiConfirmDialogComponent rendered in a host', () => {
   });
 
   it.each([
-    ['confirm', 1, true],
-    ['cancel', 2, false]
+    ['confirm', 2, true],
+    ['cancel', 1, false]
   ])(
     'should reopen with [(showDialog)] after %s',
     (_name: string, buttonIndex: number, result: boolean) => {
@@ -684,12 +885,58 @@ describe('DdataUiConfirmDialogComponent rendered in a host', () => {
     opener.focus();
     render({ show: true });
 
-    expect(document.activeElement).toBe(buttons()[0]);
+    // the safe cancel button, not the close button
+    expect(document.activeElement).toBe(buttons()[1]);
 
-    buttons()[2].click();
+    buttons()[1].click();
     fixture.detectChanges();
 
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('should cancel with Enter on the focused cancel button and confirm after a Tab', () => {
+    const opener = element.querySelector<HTMLElement>('.opener');
+
+    opener.focus();
+    render({ show: true });
+    const cancel = document.activeElement as HTMLElement;
+
+    expect(cancel.textContent.trim()).toBe('Mégse');
+
+    // Enter on a focused button is a click
+    cancel.click();
+    fixture.detectChanges();
+
+    expect(host.pressed).toEqual([false]);
+    expect(host.confirms).toBe(0);
+    expect(document.activeElement).toBe(opener);
+
+    render({ show: true });
+    const [, cancelAgain, primary] = buttons();
+
+    expect(document.activeElement).toBe(cancelAgain);
+    // Tab on the cancel button is left to the browser, which moves to the next button: the primary
+    expect(keydown('Tab').defaultPrevented).toBe(false);
+    expect(cancelAgain.nextElementSibling).toBe(primary);
+
+    primary.focus();
+    primary.click();
+    fixture.detectChanges();
+
+    expect(host.pressed).toEqual([false, true]);
+    expect(host.confirms).toBe(1);
+  });
+
+  it('should lock the scrolling of the page while it is open', () => {
+    document.body.style.overflow = 'auto';
+    render({ show: true });
+
+    expect(document.body.style.overflow).toBe('hidden');
+
+    keydown('Escape');
+
+    expect(document.body.style.overflow).toBe('auto');
+    document.body.style.overflow = '';
   });
 
   it('should keep Tab and Shift+Tab inside the dialog', () => {
@@ -742,6 +989,48 @@ describe('DdataUiConfirmDialogComponent rendered in a host', () => {
     fixture.destroy();
 
     expect(document.activeElement).toBe(outside);
+    expect(document.body.style.overflow).toBe('');
     outside.remove();
+  });
+});
+
+@Component({
+  selector: 'dd-test-removable-confirm-host',
+  imports: [DdataUiDialogModule],
+  template: `<button type="button" class="opener">Delete</button>
+    @if (present) {
+      <dd-confirm-dialog title="Sure?" [(showDialog)]="show"></dd-confirm-dialog>
+    }`
+})
+class TestRemovableConfirmHostComponent {
+  present = true;
+  show = false;
+}
+
+describe('DdataUiConfirmDialogComponent removed by its parent', () => {
+  it('should leave no overlay and give the focus back when it is removed while open', () => {
+    TestBed.configureTestingModule({ imports: [TestRemovableConfirmHostComponent] });
+    const fixture = TestBed.createComponent(TestRemovableConfirmHostComponent);
+    const element: HTMLElement = fixture.nativeElement;
+    const opener = element.querySelector<HTMLElement>('.opener');
+    const render = (changes: Partial<TestRemovableConfirmHostComponent>): void => {
+      Object.assign(fixture.componentInstance, changes);
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    };
+
+    fixture.detectChanges();
+    opener.focus();
+    render({ show: true });
+
+    expect(element.querySelector('.modal-overlay.active')).not.toBeNull();
+    expect(document.activeElement.textContent.trim()).toBe('Mégse');
+
+    render({ present: false });
+
+    expect(document.activeElement).toBe(opener);
+    expect(element.querySelector('dd-confirm-dialog')).toBeNull();
+    expect(element.querySelector('.modal-overlay')).toBeNull();
+    expect(document.body.style.overflow).toBe('');
   });
 });

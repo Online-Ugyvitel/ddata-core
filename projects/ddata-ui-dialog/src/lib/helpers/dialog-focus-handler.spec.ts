@@ -37,6 +37,93 @@ describe('DialogFocusHandler', () => {
     expect(document.activeElement).toBe(dialog);
   });
 
+  describe('focusFirst with a preferred element', () => {
+    let close: HTMLButtonElement;
+    let cancel: HTMLButtonElement;
+
+    beforeEach(() => {
+      close = document.createElement('button');
+      cancel = document.createElement('button');
+      dialog.append(close, cancel);
+    });
+
+    it('should focus the preferred element of the dialog', () => {
+      const handler = create();
+
+      handler.open();
+      handler.focusFirst(dialog, cancel);
+
+      expect(document.activeElement).toBe(cancel);
+    });
+
+    it('should focus the first focusable element without a preferred element', () => {
+      const handler = create();
+
+      handler.open();
+      handler.focusFirst(dialog, null);
+
+      expect(document.activeElement).toBe(close);
+
+      cancel.focus();
+      handler.focusFirst(dialog);
+
+      expect(document.activeElement).toBe(close);
+    });
+
+    it('should ignore a preferred element outside of the dialog', () => {
+      const handler = create();
+
+      handler.open();
+      handler.focusFirst(dialog, outside);
+
+      expect(document.activeElement).toBe(close);
+    });
+  });
+
+  it('should find the first focusable element of a container', () => {
+    const handler = create();
+    const skipped = document.createElement('button');
+    const reachable = document.createElement('input');
+
+    skipped.tabIndex = -1;
+    dialog.append(skipped, reachable);
+
+    expect(handler.firstFocusable(dialog)).toBe(reachable);
+    expect(handler.firstFocusable(outside)).toBeUndefined();
+    expect(handler.firstFocusable(null)).toBeUndefined();
+    expect(handler.firstFocusable(undefined)).toBeUndefined();
+  });
+
+  it('should lock the page scrolling from the first open until the last close', () => {
+    const lower = create();
+    const upper = create();
+
+    document.body.style.overflow = 'scroll';
+    lower.open();
+
+    expect(document.body.style.overflow).toBe('hidden');
+
+    upper.open();
+    lower.close();
+
+    expect(document.body.style.overflow).toBe('hidden');
+
+    upper.close();
+
+    expect(document.body.style.overflow).toBe('scroll');
+    document.body.style.overflow = '';
+  });
+
+  it('should not lock the scrolling of a document without a body', () => {
+    const handler = create({ activeElement: null } as unknown as Document);
+
+    handler.open();
+
+    expect(document.body.style.overflow).toBe('');
+
+    handler.close();
+  });
+
   it('should keep Tab on the dialog itself when it has no focusable element', () => {
     const handler = create();
     const event = tab();

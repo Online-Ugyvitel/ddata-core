@@ -11,11 +11,14 @@ const focusableSelector = [
 ].join(',');
 // The open dialogs in opening order: only the last one (the topmost) reacts to the keyboard.
 const openDialogs: Array<DialogFocusHandler> = [];
+// The locked body and its inline overflow before the first dialog opened; null while unlocked.
+let scrollLock: { body: HTMLElement; overflow: string } | null = null;
 
 /**
  * Keyboard and focus handling shared by the dialogs: moves the focus into the dialog when it
  * opens, keeps Tab / Shift+Tab inside it, closes it on Escape and gives the focus back to the
- * previously focused element when it closes.
+ * previously focused element when it closes. While at least one dialog is open the page behind
+ * the dialogs does not scroll.
  */
 export class DialogFocusHandler {
   private previouslyFocused: HTMLElement | null = null;
@@ -38,15 +41,26 @@ export class DialogFocusHandler {
 
     this.previouslyFocused = this.document.activeElement as HTMLElement | null;
     openDialogs.push(this);
+    this.lockScroll();
   }
 
-  /** Move the focus to the first focusable element of the dialog, or to the dialog itself. */
-  focusFirst(dialog: HTMLElement | undefined): void {
+  /**
+   * Move the focus to `preferred` when it is given and is inside the dialog (e.g. the safe cancel
+   * button of a confirmation), otherwise to the first focusable element of the dialog, or to the
+   * dialog itself when it has none.
+   */
+  focusFirst(dialog: HTMLElement | undefined, preferred?: HTMLElement | null): void {
     if (!dialog) {
       return;
     }
+    const isInside = !!preferred && dialog.contains(preferred);
 
-    (this.focusableElements(dialog)[0] ?? dialog).focus();
+    ((isInside ? preferred : this.firstFocusable(dialog)) ?? dialog).focus();
+  }
+
+  /** The first element of `container` that the keyboard can reach, if any. */
+  firstFocusable(container: HTMLElement | null | undefined): HTMLElement | undefined {
+    return container ? this.focusableElements(container)[0] : undefined;
   }
 
   /** Forget the dialog and give the focus back to the element that was focused before opening. */
@@ -56,6 +70,7 @@ export class DialogFocusHandler {
     }
 
     openDialogs.splice(openDialogs.indexOf(this), 1);
+    this.unlockScroll();
     const previous = this.previouslyFocused;
 
     this.previouslyFocused = null;
@@ -85,6 +100,27 @@ export class DialogFocusHandler {
     }
 
     return false;
+  }
+
+  // The first open dialog locks the scrolling of the page; the last closed one restores it.
+  private lockScroll(): void {
+    const body = this.document.body;
+
+    if (scrollLock || !body) {
+      return;
+    }
+
+    scrollLock = { body, overflow: body.style.overflow };
+    body.style.overflow = 'hidden';
+  }
+
+  private unlockScroll(): void {
+    if (!scrollLock || openDialogs.length > 0) {
+      return;
+    }
+
+    scrollLock.body.style.overflow = scrollLock.overflow;
+    scrollLock = null;
   }
 
   private trapTab(event: KeyboardEvent, dialog: HTMLElement): void {

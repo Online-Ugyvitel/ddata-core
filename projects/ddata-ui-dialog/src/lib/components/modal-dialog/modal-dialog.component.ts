@@ -16,6 +16,7 @@ import {
   inject
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import {
   BaseCreateEditComponent,
@@ -29,6 +30,7 @@ import { map } from 'rxjs/operators';
 import { DialogContentItem } from '../../models/dialog/content/dialog-content-item';
 import { DialogContentInterface } from '../../models/dialog/content/dialog-content.interface';
 import { DialogFocusHandler } from '../../helpers/dialog-focus-handler';
+import { DialogSize, ModalDialogInitialFocus } from '../../models/dialog/dialog.interface';
 let nextModalDialogId = 0;
 
 @Component({
@@ -43,8 +45,24 @@ export class DdataUiModalDialogComponent implements OnDestroy {
   @Input() model: BaseModelWithoutTypeDefinitionInterface = new BaseModel();
   @Input() dialogContent: DialogContentItem = new DialogContentItem(DdataUiNoDataComponent, {});
   @Input() overlayClickCloseDialog = true;
-  @Input() closeButtonText = 'Close';
+  @Input() closeButtonText = 'Bezárás';
   @Input() closeButtonClass = 'btn dd-btn-neutral close';
+
+  /** Width of the dialog. */
+  @Input() size: DialogSize = 'md';
+
+  /** Decorative icon before the title. */
+  @Input() titleIcon: IconDefinition | null = null;
+
+  /** Optional second line under the title. */
+  @Input() subtitle = '';
+
+  /**
+   * The element that takes the focus when the dialog opens: the first focusable element of the
+   * content (`first`, e.g. the first input of a form) or of the `[ddModalFooter]` slot (`footer`).
+   * Without such an element the first focusable element of the dialog (the close button) does.
+   */
+  @Input() initialFocus: ModalDialogInitialFocus = 'first';
 
   /**
    * Opens (true) or closes (false) the dialog. Setting false closes only an open dialog, so a
@@ -116,7 +134,9 @@ export class DdataUiModalDialogComponent implements OnDestroy {
     this.focusHandler.open();
     this.changeModalStatus(true);
     this.renderComponent();
-    this.focusHandler.focusFirst(this.dialogElement?.nativeElement);
+    // render the content too, so that its first input can take the focus
+    this.changeDetector.detectChanges();
+    this.focusHandler.focusFirst(this.dialogElement?.nativeElement, this.initialFocusElement());
   }
 
   renderComponent(): void {
@@ -206,6 +226,14 @@ export class DdataUiModalDialogComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.focusHandler.close();
     this.componentSubscription?.unsubscribe();
+  }
+
+  private initialFocusElement(): HTMLElement | undefined {
+    const selector = this.initialFocus === 'footer' ? '.modal-footer' : '.modal-body';
+
+    return this.focusHandler.firstFocusable(
+      this.dialogElement?.nativeElement.querySelector<HTMLElement>(selector)
+    );
   }
 
   private changeModalStatus(isVisible: boolean = false): void {

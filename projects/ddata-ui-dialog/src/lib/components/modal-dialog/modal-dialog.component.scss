@@ -1,41 +1,20 @@
-@use '../../styles/color-mode';
+@use '../../styles/dialog';
 
-@media screen and (min-width: 576px) {
-  .modal {
-    >.modal-dialog {
-      max-width: 1000px;
-    }
-  }
-}
+@include dialog.frame;
 
-
-.modal {
-  display: block;
-  z-index: 9901;
-}
-
-.modal-overlay {
+// The footer slot shows up only when the parent projects a [ddModalFooter] element into it.
+.modal-footer:empty {
   display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0,0,0,.85);
-  z-index: 9900;
-  opacity: 0;
-  transition: all 0.5s ease-in-out;
-  color: #fff;
-}
-.modal-overlay {
-  &.active {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    opacity: 1;
-  }
 }
 
-.dd-btn-neutral {
-  @include color-mode.neutral-button;
+// The projected element lays out its buttons like the confirm dialog footer: right aligned, the
+// primary action last. (Only the direct child of this component's footer is styled.)
+.modal-footer > ::ng-deep [ddModalFooter] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin: 0;
 }

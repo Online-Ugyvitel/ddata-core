@@ -2,27 +2,41 @@
 <div class="modal-overlay" [class.active]="showDialog" (click)="clickOnOverlay()"></div>
 
 <!-- dialog -->
-<div
-  *ngIf="showDialog"
-  class="modal"
-  tabindex="-1"
-  role="dialog"
-  aria-modal="true"
-  [attr.aria-labelledby]="titleId"
-  (click)="clickOnBackdrop($event)"
-  #dialogElement
->
-  <div class="modal-dialog modal-dialog-centered modal-md" role="document">
-    <div class="modal-content">
-      <!-- header -->
-      <div class="modal-header">
-        <!-- title -->
-        <div class="col-10 text-start">
-          <h5 class="modal-title" [id]="titleId">{{ title }}</h5>
-        </div>
+@if (showDialog) {
+  <div
+    class="modal"
+    tabindex="-1"
+    [attr.role]="isAlert ? 'alertdialog' : 'dialog'"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    [attr.aria-describedby]="isAlert ? contentId : null"
+    (click)="clickOnBackdrop($event)"
+    #dialogElement
+  >
+    <div class="modal-dialog modal-dialog-centered" [ngClass]="'dd-modal-' + size" role="document">
+      <div class="modal-content">
+        <!-- header -->
+        <div class="modal-header">
+          <div class="dd-modal-heading">
+            <!-- title icon: decorative, the title alone names the dialog -->
+            @if (headerIcon) {
+              <fa-icon
+                class="dd-modal-title-icon"
+                [ngClass]="'dd-modal-title-icon-' + type"
+                [icon]="headerIcon"
+                aria-hidden="true"
+              ></fa-icon>
+            }
 
-        <!-- close button -->
-        <div class="col-2 text-end">
+            <div class="dd-modal-titles">
+              <h5 class="modal-title" [id]="titleId">{{ title }}</h5>
+              @if (subtitle) {
+                <p class="dd-modal-subtitle">{{ subtitle }}</p>
+              }
+            </div>
+          </div>
+
+          <!-- close button -->
           <button
             type="button"
             [class]="closeButtonClass"
@@ -33,58 +47,44 @@
             <fa-icon [icon]="icon.close"></fa-icon>
           </button>
         </div>
-      </div>
 
-      <!-- body -->
-      <div class="modal-body d-flex">
-        <div
-          class="icon-container"
-          [ngClass]="{
-            'text-primary': type === 'message' || type === 'warning',
-            'text-danger': type === 'delete'
-          }"
-        >
-          <!-- alert icon -->
-          <div *ngIf="type === 'delete'">
-            <fa-icon [icon]="icon.alert"></fa-icon>
-          </div>
-
-          <!-- info icon -->
-          <div *ngIf="type === 'message'">
-            <fa-icon [icon]="icon.info"></fa-icon>
+        <!-- body -->
+        <div class="modal-body">
+          <div class="content-container">
+            <p [id]="contentId">{{ content }}</p>
           </div>
         </div>
 
-        <div class="content-container px-3">
-          <p>{{ content }}</p>
+        <!-- footer: [alternative] [cancel] [primary], the primary action is the last one -->
+        <div class="modal-footer">
+          @if (alternativeButtonText) {
+            <button
+              type="button"
+              class="btn dd-btn-neutral dd-modal-alternative"
+              (click)="alternativeAction()"
+            >
+              {{ alternativeButtonText }}
+            </button>
+          }
+
+          @if (hasCancelButton) {
+            <button type="button" class="btn dd-btn-neutral" (click)="cancel()" #cancelButton>
+              {{ cancelButtonText }}
+            </button>
+          }
+
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="type === 'message' || type === 'warning'"
+            [class.btn-danger]="type === 'delete'"
+            (click)="confirmModal()"
+            #confirmButton
+          >
+            {{ successButtonText }}
+          </button>
         </div>
-      </div>
-
-      <!-- footer -->
-      <div class="modal-footer">
-        <!-- confirmation button -->
-        <button
-          type="button"
-          class="btn"
-          [ngClass]="{
-            'btn-primary': type === 'message' || type === 'warning',
-            'btn-danger': type === 'delete'
-          }"
-          (click)="confirmModal()"
-        >
-          <span>{{ successButtonText }}</span>
-        </button>
-
-        <!-- cancel button -->
-        <button
-          type="button"
-          class="btn btn-secondary"
-          *ngIf="type === 'delete' || type === 'message' || type === 'warning'"
-          (click)="cancel()"
-        >
-          {{ cancelButtonText }}
-        </button>
       </div>
     </div>
   </div>
-</div>
+}

@@ -1,0 +1,159 @@
+@use 'color-mode';
+
+// The frame shared by dd-confirm-dialog and dd-modal-dialog: scrim, sizes, header, footer and
+// close button. Every colour comes from a --dcms-* design token with a Bootstrap 5.3 variable as
+// fallback, so the dialogs follow the colour mode without a re-render.
+@mixin frame {
+  .modal {
+    display: block;
+    // The application can lift the dialog over (or put it under) a CDK overlay with these.
+    z-index: var(--dd-modal-z-index, 9901);
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: var(--dcms-scrim, rgba(0, 0, 0, .5));
+    z-index: var(--dd-modal-overlay-z-index, 9900);
+
+    &.active {
+      display: block;
+      animation: dd-modal-fade-in .15s ease-out;
+    }
+  }
+
+  // Bootstrap reads the width of the dialog from --bs-modal-width (from 576px viewport width).
+  .modal-dialog {
+    animation: dd-modal-fade-in .15s ease-out;
+
+    &.dd-modal-sm {
+      --bs-modal-width: 300px;
+    }
+
+    &.dd-modal-md {
+      --bs-modal-width: 32.5rem;
+    }
+
+    &.dd-modal-lg {
+      --bs-modal-width: 47.5rem;
+    }
+
+    &.dd-modal-xl {
+      --bs-modal-width: 1140px;
+    }
+  }
+
+  .modal-content {
+    --bs-modal-border-radius: .875rem;
+    --bs-modal-inner-border-radius: calc(.875rem - 1px);
+    border-radius: .875rem;
+    box-shadow: var(--dcms-elevation, var(--bs-box-shadow-lg));
+  }
+
+  .modal-header {
+    align-items: flex-start;
+    gap: .75rem;
+    padding: var(--dcms-space-1-125, 1.125rem) var(--dcms-space-1-25, 1.25rem)
+      var(--dcms-space-0-375, .375rem);
+    border-bottom: 0;
+
+    // the close button, whatever closeButtonClass gives it
+    > button {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--dcms-size-btn-sm, 1.75rem);
+      height: var(--dcms-size-btn-sm, 1.75rem);
+      margin: 0;
+      padding: 0;
+      --bs-btn-hover-bg: var(--dcms-btn-neutral-hover-bg, var(--bs-secondary-bg));
+      --bs-btn-active-bg: var(--dcms-btn-neutral-hover-bg, var(--bs-secondary-bg));
+    }
+  }
+
+  .dd-modal-heading {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: flex-start;
+    gap: .625rem;
+    min-width: 0;
+  }
+
+  .dd-modal-titles {
+    min-width: 0;
+  }
+
+  .modal-title {
+    font-size: var(--dcms-font-size-xxl, 1.125rem);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .dd-modal-subtitle {
+    margin: .125rem 0 0;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+  }
+
+  // decorative, centred on the first line of the title
+  .dd-modal-title-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: calc(var(--dcms-font-size-xxl, 1.125rem) * 1.4);
+    font-size: var(--dcms-size-icon-lg, 1.25rem);
+    color: var(--bs-primary-text-emphasis);
+  }
+
+  .dd-modal-title-icon-delete {
+    color: var(--dcms-destructive-color, var(--bs-danger-text-emphasis));
+  }
+
+  .dd-modal-title-icon-warning {
+    color: var(--bs-warning-text-emphasis);
+  }
+
+  .modal-body {
+    padding-inline: var(--dcms-space-1-25, 1.25rem);
+  }
+
+  // the primary action is the last button, on the right
+  .modal-footer {
+    justify-content: flex-end;
+    gap: .5rem;
+    padding: .875rem 1.25rem;
+    border-top: 1px solid var(--bs-border-color);
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  .dd-btn-neutral {
+    @include color-mode.neutral-button;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-overlay.active,
+    .modal-dialog {
+      animation: none;
+      transition: none;
+    }
+  }
+
+  @keyframes dd-modal-fade-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}
