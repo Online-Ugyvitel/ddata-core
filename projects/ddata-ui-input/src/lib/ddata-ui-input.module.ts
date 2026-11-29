@@ -7,6 +7,8 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { DdataUiCommonModule } from '@netdjw/ddata-ui-common';
 import { ColorPickerComponent, ColorPickerDirective } from 'ngx-color-picker';
 
+import { DdataAutocompleteComponent } from './components/autocomplete/autocomplete.component';
+import { DdataAutocompletePanelComponent } from './components/autocomplete/autocomplete-panel/autocomplete-panel.component';
 import { DdataCalendarPanelComponent } from './components/calendar-panel/calendar-panel.component';
 import { DdataInputCheckboxComponent } from './components/checkbox/checkbox.component';
 import { DdataInputColorComponent } from './components/color/color-input.component';
@@ -33,6 +35,8 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
 
 @NgModule({
   declarations: [
+    DdataAutocompleteComponent,
+    DdataAutocompletePanelComponent,
     DdataCalendarPanelComponent,
     DdataDatePickerPanelComponent,
     DdataDateRangePanelComponent,
@@ -75,6 +79,7 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
     DdataUiCommonModule
   ],
   exports: [
+    DdataAutocompleteComponent,
     DdataCalendarPanelComponent,
     DdataInputCheckboxComponent,
     DdataInputColorComponent,

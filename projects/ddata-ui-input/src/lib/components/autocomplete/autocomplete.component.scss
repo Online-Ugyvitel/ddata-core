@@ -1,0 +1,55 @@
+@use '../../styles/form-field';
+@use '../../styles/form-control';
+@use '../../styles/picker-panel';
+
+// typing is the main interaction, not opening
+.dd-autocomplete-control .dd-control-input {
+  cursor: text;
+}
+
+@include picker-panel.control-open;
+@include picker-panel.control-button;
+
+// "Kijelölés törlése": 28px, it is not a tab stop (Escape twice clears the field too)
+.dd-autocomplete-clear {
+  width: var(--dcms-size-btn-sm, 1.75rem);
+  height: var(--dcms-size-btn-sm, 1.75rem);
+  margin-inline-end: calc(-1 * var(--dcms-space-0-25, 0.25rem));
+}
+
+.dd-control-sm .dd-autocomplete-clear {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-end: 0;
+}
+
+// the chevron (closed / open) or the spinner (loading); a mousedown toggles the panel
+.dd-autocomplete-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  font-size: var(--dcms-size-icon, 1rem);
+  color: var(--bs-secondary-color);
+  cursor: pointer;
+}
+
+.dd-control-sm .dd-autocomplete-toggle {
+  font-size: var(--dcms-size-icon-sm, 0.875rem);
+}
+
+.dd-control.is-disabled .dd-autocomplete-toggle {
+  cursor: default;
+}
+
+// the live region is read by screen readers only
+.dd-autocomplete-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

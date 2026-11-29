@@ -34,6 +34,8 @@ export * from './lib/services/picker-overlay/picker-overlay-config.interface';
 export * from './lib/services/picker-overlay/picker-overlay-ref';
 export * from './lib/services/picker-overlay/picker-overlay.service';
 
+export * from './lib/components/autocomplete/autocomplete-item.interface';
+export * from './lib/components/autocomplete/autocomplete.component';
 export * from './lib/components/autocomplete-box/autocomplete-box.component';
 export * from './lib/components/calendar-panel/calendar-day.interface';
 export * from './lib/components/calendar-panel/calendar-panel.component';

@@ -6,9 +6,14 @@ export interface PickerOverlayConfigInterface {
   origin: ElementRef<HTMLElement>;
   /** The content of the panel: a template (needs `viewContainerRef`) or a component. */
   template: TemplateRef<unknown> | ComponentType<unknown>;
-  /** The accessible name of the panel, e.g. "Dátum választása: Megjelenés". */
+  /** The accessible name of the panel, e.g. "Dátum választása: Megjelenés"; not set for `'none'`. */
   ariaLabel: string;
-  role: 'dialog' | 'listbox';
+  /**
+   * The role of the overlay pane. `'none'` leaves the pane without a role and a name, for a panel
+   * whose own content has the role (e.g. the `role="listbox"` of `dd-autocomplete` next to its
+   * status rows and footer buttons).
+   */
+  role: 'dialog' | 'listbox' | 'none';
   /** Extra class of the overlay pane besides `dd-picker-panel`. */
   panelClass?: string;
   /** Where a template is rendered; its change detection follows this container. */

@@ -15,14 +15,10 @@
   }
 }
 
-@mixin surface {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dcms-space-0-75, 0.75rem);
+// the frame of every panel: body background, 1px border, 12px radius, elevation, opening animation
+@mixin frame {
   box-sizing: border-box;
-  width: 21.5rem;
   max-width: calc(100vw - 2 * var(--dcms-space-1, 1rem));
-  padding: var(--dcms-space-0-75, 0.75rem);
   color: var(--bs-body-color);
   background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
@@ -33,6 +29,16 @@
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+}
+
+@mixin surface {
+  @include frame;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--dcms-space-0-75, 0.75rem);
+  width: 21.5rem;
+  padding: var(--dcms-space-0-75, 0.75rem);
 }
 
 // the field while its panel is open looks focused, even though the focus is in the panel

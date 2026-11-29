@@ -64,9 +64,11 @@ export class PickerOverlayRef<T = unknown> {
 
   /**
    * Removes the panel from the DOM. The focus goes back to the field when it was in the panel (or
-   * nowhere); a click on another control keeps the focus there.
+   * nowhere); a click on another control keeps the focus there. `restoreFocus = false` never moves
+   * the focus, e.g. when the panel closes because the field lost the focus (during a `blur` event
+   * the focus is nowhere yet).
    */
-  close(): void {
+  close(restoreFocus = true): void {
     if (this.isClosedState) {
       return;
     }
@@ -75,7 +77,8 @@ export class PickerOverlayRef<T = unknown> {
     const pane = this.overlayRef.overlayElement;
     const doc = pane.ownerDocument;
     const active = doc.activeElement;
-    const shouldRestoreFocus = !active || active === doc.body || pane.contains(active);
+    const shouldRestoreFocus =
+      restoreFocus && (!active || active === doc.body || pane.contains(active));
 
     this.subscriptions.unsubscribe();
     this.overlayRef.dispose();

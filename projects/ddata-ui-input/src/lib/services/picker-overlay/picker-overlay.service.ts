@@ -65,8 +65,10 @@ export class PickerOverlayService {
     // the overlay is outside of the field's local [data-bs-theme] boundary, so it is copied
     const theme = config.origin.nativeElement.closest('[data-bs-theme]');
 
-    pane.setAttribute('role', config.role);
-    pane.setAttribute('aria-label', config.ariaLabel);
+    if (config.role !== 'none') {
+      pane.setAttribute('role', config.role);
+      pane.setAttribute('aria-label', config.ariaLabel);
+    }
 
     if (config.role === 'dialog') {
       pane.setAttribute('aria-modal', 'false');

@@ -1,0 +1,156 @@
+<!-- eslint-disable @angular-eslint/template/cyclomatic-complexity -->
+<div [class]="wrapperClass" [class.dd-field-inline]="layout === 'inline'">
+  @if (layout === 'inline') {
+    <!-- label column: label, help and error on the left, the control on the right -->
+    <div class="dd-field-label-col">
+      <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+      <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
+    </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+  }
+  <div [class]="inputBlockClass" class="dd-field-block">
+    @if (isViewOnly) {
+      @if (_prepend !== '') {
+        <span class="dd-control-affix">{{ _prepend }}</span>
+      }
+      <div [id]="inputId" [class]="viewOnlyClass" [attr.name]="inputId" [title]="_title">
+        {{ query }}
+      </div>
+      @if (_append !== '') {
+        <span class="dd-control-affix">{{ _append }}</span>
+      }
+    } @else {
+      <div
+        #control
+        class="dd-control dd-autocomplete-control"
+        [class.dd-control-sm]="size === 'sm'"
+        [class.is-invalid]="isInvalid"
+        [class.is-disabled]="disabled"
+        [class.is-open]="isOpen"
+      >
+        @if (_prepend !== '') {
+          <span class="dd-control-affix">{{ _prepend }}</span>
+        }
+        <input
+          #inputBox
+          type="text"
+          class="dd-control-input"
+          [class]="inputClass"
+          [id]="inputId"
+          [attr.name]="inputId"
+          [value]="query"
+          [placeholder]="displayPlaceholder"
+          [title]="_title"
+          [disabled]="disabled"
+          autocomplete="off"
+          spellcheck="false"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          [attr.aria-expanded]="isOpen"
+          [attr.aria-controls]="isOpen ? listboxId : null"
+          [attr.aria-activedescendant]="activeDescendant"
+          [attr.aria-busy]="isLoading || null"
+          [attr.aria-invalid]="isInvalid || null"
+          [attr.aria-required]="_isRequired || null"
+          [attr.aria-describedby]="describedBy"
+          (input)="onInput($event)"
+          (keydown)="onKeydown($event)"
+          (focus)="onFocus()"
+          (blur)="onBlur()"
+          (click)="onClick()"
+        />
+        @if (selectedItem && !disabled) {
+          <button
+            type="button"
+            tabindex="-1"
+            class="dd-control-button dd-autocomplete-clear"
+            [attr.aria-label]="clearLabel"
+            [title]="clearLabel"
+            (mousedown)="onPanelMousedown($event)"
+            (click)="clear()"
+          >
+            <fa-icon [icon]="icon.clear" aria-hidden="true"></fa-icon>
+          </button>
+        }
+        <span
+          class="dd-autocomplete-toggle"
+          aria-hidden="true"
+          (mousedown)="onToggleMousedown($event)"
+        >
+          @if (isLoading) {
+            <fa-icon [icon]="icon.spinner" animation="spin"></fa-icon>
+          } @else {
+            <fa-icon [icon]="icon.chevron"></fa-icon>
+          }
+        </span>
+        @if (_append !== '') {
+          <span class="dd-control-affix">{{ _append }}</span>
+        }
+      </div>
+    }
+  </div>
+  @if (layout !== 'inline') {
+    <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
+  }
+  <!-- "3 találat", "Nincs találat", "Betöltés…", the search error -->
+  <div class="dd-autocomplete-status" role="status" aria-live="polite" aria-atomic="true">
+    {{ statusMessage }}
+  </div>
+</div>
+
+<ng-template #fieldLabel>
+  @if (showLabel) {
+    <div class="dd-field-label-row">
+      <label [class]="labelClass" [for]="inputId"
+        >{{ _label }}
+        @if (_isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+    </div>
+  }
+</ng-template>
+
+<ng-template #fieldMessages>
+  @if (helpMessage !== '') {
+    <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
+  }
+  @if (showError) {
+    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
+      <fa-icon [icon]="icon.warning" aria-hidden="true"></fa-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+</ng-template>
+
+<ng-template #panelTemplate>
+  <dd-autocomplete-panel
+    [state]="state"
+    [query]="query"
+    [activeIndex]="activeIndex"
+    [maxResults]="maxResults"
+    [selectedItem]="selectedItem"
+    [text]="text"
+    [valueField]="valueField"
+    [descriptionField]="descriptionField"
+    [disabledField]="disabledField"
+    [disabledReasonField]="disabledReasonField"
+    [itemTemplate]="itemTemplate"
+    [idPrefix]="inputId"
+    [listboxLabel]="listboxLabel"
+    [recentHeading]="recentHeading"
+    [loadingText]="loadingText"
+    [searchErrorText]="searchErrorText"
+    [retryLabel]="retryLabel"
+    [emptyText]="emptyText"
+    [narrowSearchText]="narrowSearchText"
+    [showCreate]="showCreate"
+    [createLabel]="createLabel"
+    (mousedown)="onPanelMousedown($event)"
+    (picked)="selectItem($event)"
+    (retried)="retry()"
+    (createRequested)="runCreate()"
+  ></dd-autocomplete-panel>
+</ng-template>

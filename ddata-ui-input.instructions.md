@@ -1721,6 +1721,60 @@ export class MyComponent {
 </dd-search>
 ```
 
+### 9. DdataAutocompleteComponent - Server-Side Search Field
+
+**Selector:** `dd-autocomplete`
+**Purpose:** Combobox (APG "Combobox with list autocomplete") whose options come from the caller's `search` function while
+typing; the picked item's ID is written to `model[field]`. An empty field lists the recent items, an optional footer
+creates a new item. New component: `dd-autocomplete-box`, `dd-autocomplete-select` and `dd-select [mode]="'autocomplete'"`
+are unchanged. Not a `ControlValueAccessor` (`[model]` + `field`). Doc: `src/doc/autocomplete-component.md`.
+
+#### Inputs
+- `model`, `field` - The model and the field of the ID (`model[field] = item[valueField]`, `null` on clear)
+- `search: (query: string) => Observable<Array<AutocompleteItem>>` - Required; the component does no HTTP of its own
+- `recent: (() => Observable<Array<AutocompleteItem>>) | null` (null) - Items of an empty field, under "Legutóbbiak"
+- `resolve: ((id: unknown) => Observable<AutocompleteItem | null>) | null` (null) - The item of an ID in the model that has no text yet
+- `createNew: AutocompleteCreateAction | null` (null) - `{ label, run(query): Observable<AutocompleteItem> | void }`, the "+ Új …" footer
+- `text` ('name'), `valueField` ('id'), `descriptionField` (null), `disabledField` ('disabled'), `disabledReasonField` ('disabledReason')
+- `itemTemplate: TemplateRef<AutocompleteItemContext> | null` - Own option layout (`$implicit`/`item`, `label`, `query`, `active`, `selected`, `disabled`)
+- `placeholder` (''), `disabled`, `isViewOnly`, `size: 'md' | 'sm'`, `layout: 'stacked' | 'inline'`
+- `minLength` (0), `debounce` (300), `maxResults` (8)
+- `emptyText` ('Nincs találat'), `loadingText` ('Betöltés…'), `searchErrorText` ('A keresés nem sikerült'), `recentHeading` ('Legutóbbiak'), `retryLabel` ('Újra'), `clearLabel` ('Kijelölés törlése'), `narrowSearchText` ('Szűkítsd a keresést'), `listLabel` ('Találatok')
+- Form field skeleton: `showLabel`, `labelText`, `prepend`, `append`, `autoFocus`, `helpText`, `errorText`, `errorSuggestion`, `wrapperClass` ('dd-field'), `labelClass` ('form-label'), `inputBlockClass` ('dd-field-control'), `inputClass` ('form-control'), `viewOnlyClass`, `inputBlockExtraClass` (deprecated)
+
+#### Outputs
+- `selected: EventEmitter<AutocompleteItem | null>` - The selected item, `null` on clear
+- `changed: EventEmitter<BaseModelInterface<unknown>>` - The model after a selection / clear, when the field is valid (or has no rules)
+- `created: EventEmitter<AutocompleteItem>` - The item of `createNew.run()` (it is selected too)
+- `queryChange: EventEmitter<string>` - The text at every change
+
+#### Methods
+- `open()`, `close()`, `selectItem(item)`, `clear()`, `retry()`
+
+#### Behaviour
+- `debounceTime(debounce)` + `distinctUntilChanged` (trimmed) + `switchMap`: only the last request's result is shown; under `minLength` nothing is requested.
+- A failing `search` is not swallowed: an error row with "Újra" (repeats the request); it is not a validation error (no `.is-invalid`).
+- States: loading (`aria-busy="true"`, spinner instead of the chevron, "Betöltés…"), empty („Nincs találat a(z) „…” kifejezésre.”), more than `maxResults` ("Szűkítsd a keresést" row), selected (× "Kijelölés törlése" button, the selected option gets a check mark and `aria-selected="true"` on reopening), disabled, invalid (`.is-invalid`, `aria-invalid`).
+- Keyboard: ↓ opens / next option, ↑ previous (above the first back to the input), Alt+↓ opens, Enter selects the active option (or creates when none is active), Escape closes (a second one clears the text and the selection; stopped, so a modal stays open), Tab closes without selecting. The DOM focus stays in the input (`aria-activedescendant`); `mousedown` in the panel is prevented.
+- Blur: closes without a selection, a changed text gets the selected text back, a field with validation rules is validated.
+- The panel: `PickerOverlayService` with `role: 'none'` (the pane has no role; the inner `role="listbox"` named "Találatok: <label>" holds the options, the status rows and the footer stand beside it); as wide as the field, at least 21.25rem; 12 px radius, `--bs-border-color` border, `--dcms-elevation`; `[data-bs-theme]` copied to the pane; no animation under `prefers-reduced-motion`.
+- A `role="status"` live region: "3 találat", "Nincs találat", "Betöltés…", the error, "Legutóbbiak: 2 elem".
+
+#### Usage Example
+```html
+<dd-autocomplete
+  [model]="partnerFilter"
+  field="partner_id"
+  labelText="Partner"
+  [search]="partnerSource.search"
+  [recent]="partnerSource.recent"
+  [resolve]="partnerSource.resolve"
+  [createNew]="{ label: 'Új partner', run: createPartner }"
+  descriptionField="email"
+  (selected)="partnerSource.remember($event)"
+></dd-autocomplete>
+```
+
 ## Services
 
 ### InputHelperService - Field Validation and Metadata Extraction
@@ -2689,9 +2743,11 @@ Unless noted otherwise, the symbols below are exported from `@netdjw/ddata-ui-in
 | `DdataInputDateComponent` | component | `dd-input-date` | yes |
 | `DdataInputDateRangeComponent` | component | `dd-input-date-range` | yes |
 | `DdataCalendarPanelComponent` | component | `dd-calendar-panel` (calendar grid: `value`, `min`, `max`, `weekStart`, `rangeStart`, `rangeEnd`, `autoFocus`; outputs `valueChange`, `monthChange`, `hoverChange`) | yes |
-| `PickerOverlayService` / `PickerOverlayRef` / `PickerOverlayConfigInterface` | service / class / interface | `open({ origin, template, viewContainerRef?, ariaLabel, role, panelClass?, id?, returnFocusTo?, width?, minWidth? })` → `PickerOverlayRef` (`closed`, `close()`, `isOpen`, `id`, `updatePosition()`); CDK overlay below the field, closes on Escape / outside click | - |
+| `PickerOverlayService` / `PickerOverlayRef` / `PickerOverlayConfigInterface` | service / class / interface | `open({ origin, template, viewContainerRef?, ariaLabel, role: 'dialog' \| 'listbox' \| 'none', panelClass?, id?, returnFocusTo?, width?, minWidth? })` → `PickerOverlayRef` (`closed`, `close(restoreFocus = true)`, `isOpen`, `id`, `updatePosition()`); CDK overlay below the field, closes on Escape / outside click; `role: 'none'` leaves the pane without a role and a name | - |
 | `DateStructInterface`, `DdQuickPick`, `DdRangeQuickPick`, `DdDateTimeValueInterface`, `DdDateRangeValueInterface`, `CalendarDayInterface` | models | date picker types | - |
 | `DdataInputTimeComponent` | component | `dd-input-time` | yes |
+| `DdataAutocompleteComponent` | component | `dd-autocomplete` (server-side search combobox; `search`, `recent`, `resolve`, `createNew`; outputs `selected`, `changed`, `created`, `queryChange`); its panel `dd-autocomplete-panel` is internal (declared, not exported) | yes |
+| `AutocompleteItem`, `AutocompleteCreateAction` / `AutocompleteCreateActionInterface`, `AutocompleteItemContext` / `AutocompleteItemContextInterface` | types | `dd-autocomplete` item, create action and `itemTemplate` context | - |
 | `DdataTimePanelComponent` | component | `dd-time-panel` (time panel: `value`, `step`, `format`, `min`, `max`, `quickPicks`, `autoFocus`, labels; outputs `valueChange`, `cancelled`) | yes |
 | `DdataTextareaComponent` | component | `dd-textarea` | yes |
 | `DdataSelectComponent` | component | `dd-select` (wrapper, delegates by `mode`) | yes |

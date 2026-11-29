@@ -146,6 +146,16 @@ describe('PickerOverlayService', () => {
     expect(pane().classList.length).toBeGreaterThan(0);
   });
 
+  it('should leave the pane without a role and a name for role none', () => {
+    openTemplate({ role: 'none', id: 'plain-pane' });
+
+    expect(pane().hasAttribute('role')).toBe(false);
+    expect(pane().hasAttribute('aria-label')).toBe(false);
+    expect(pane().hasAttribute('aria-modal')).toBe(false);
+    expect(pane().id).toBe('plain-pane');
+    expect(pane().getAttribute('data-bs-theme')).toBe('dark');
+  });
+
   it('should open a component', () => {
     const ref = service.open<TestPickerContentComponent>({
       origin: host.origin,
@@ -198,6 +208,16 @@ describe('PickerOverlayService', () => {
     ref.close();
 
     expect(document.activeElement).toBe(target);
+  });
+
+  it('should not move the focus when closed with restoreFocus = false', () => {
+    const ref = openTemplate();
+
+    byId('inside').focus();
+    ref.close(false);
+
+    expect(ref.isOpen).toBe(false);
+    expect(document.activeElement).not.toBe(byId('field'));
   });
 
   it('should focus the origin itself without a focusable child', () => {

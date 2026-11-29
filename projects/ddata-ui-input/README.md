@@ -73,6 +73,7 @@ and time picker if you need.
 
 ## Documentation
 
+- [Autocomplete Component](src/doc/autocomplete-component.md)
 - [Autocomplete Box Component](src/doc/autocomplete-box-component.md)
 - [Checkbox Component](src/doc/checbox-component)
 - [Color Component](src/doc/color-component)

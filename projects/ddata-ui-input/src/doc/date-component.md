@@ -149,7 +149,9 @@ rules is valid.
 
 - `dd-calendar-panel` (`DdataCalendarPanelComponent`): the calendar grid alone, inputs `value`, `min`, `max`, `weekStart`,
   `rangeStart`, `rangeEnd`, `autoFocus`; outputs `valueChange` (`YYYY-MM-DD`), `monthChange` (`YYYY-MM`), `hoverChange`.
-- `PickerOverlayService`: `open({ origin, template, viewContainerRef, ariaLabel, role, panelClass, id, returnFocusTo })`
-  returns a `PickerOverlayRef` (`closed`, `close()`, `isOpen`, `id`, `updatePosition()`).
+- `PickerOverlayService`: `open({ origin, template, viewContainerRef, ariaLabel, role, panelClass, id, returnFocusTo,
+  width, minWidth })` returns a `PickerOverlayRef` (`closed`, `close(restoreFocus = true)`, `isOpen`, `id`,
+  `updatePosition()`). `role` is `'dialog'`, `'listbox'` or `'none'` (no role and no name on the pane, for a panel whose
+  content has the role, like `dd-autocomplete`); `close(false)` never moves the focus (e.g. on a blur of the field).
 - [moment.js](https://momentjs.com/)
 - Validator Service, `iso_date` validation rule

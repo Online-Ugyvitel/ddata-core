@@ -1,0 +1,184 @@
+@use '../../../styles/color-mode';
+@use '../../../styles/picker-panel';
+
+// The listbox panel of dd-autocomplete in the CDK overlay pane (as wide as the field, at least
+// 21.25rem). Tokens (--dcms-*) with Bootstrap 5.3 fallbacks; [data-bs-theme] is copied to the pane.
+:host {
+  @include picker-panel.frame;
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--dcms-font-size-base, 0.8125rem);
+}
+
+// maxResults rows of 2rem, then it scrolls; the footer stays below
+.dd-autocomplete-scroll {
+  max-height: calc(var(--dd-autocomplete-rows, 8) * 2rem + 2 * var(--dcms-space-0-25, 0.25rem));
+  padding-block: var(--dcms-space-0-25, 0.25rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dd-autocomplete-heading {
+  padding: var(--dcms-space-0-375, 0.375rem) var(--dcms-space-0-875, 0.875rem)
+    var(--dcms-space-0-25, 0.25rem);
+  font-size: var(--dcms-font-size-xs, 0.6875rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.dd-autocomplete-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dcms-space-0-125, 0.125rem);
+  min-width: 0;
+  padding: var(--dcms-space-0-375, 0.375rem) var(--dcms-space-0-875, 0.875rem);
+  color: var(--bs-body-color);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--dcms-row-hover-bg, var(--bs-tertiary-bg));
+  }
+
+  // the keyboard-active option: background and a start edge bar, not colour alone
+  &.active {
+    background: var(--dcms-row-hover-bg, var(--bs-tertiary-bg));
+    box-shadow: inset 3px 0 0
+      var(--dcms-indicator-selected-start, var(--bs-primary-text-emphasis));
+  }
+
+  // the selected value: emphasis colour and a check mark
+  &.is-selected {
+    color: var(--bs-primary-text-emphasis);
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--bs-secondary-color);
+    cursor: not-allowed;
+  }
+}
+
+.dd-autocomplete-option-main {
+  display: flex;
+  align-items: center;
+  gap: var(--dcms-space-0-375, 0.375rem);
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.dd-autocomplete-option-text,
+.dd-autocomplete-option-description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-autocomplete-option-text {
+  flex: 1 1 auto;
+}
+
+.dd-autocomplete-check {
+  flex: none;
+  font-size: var(--dcms-size-icon-sm, 0.875rem);
+}
+
+.dd-autocomplete-option-description {
+  font-size: var(--dcms-font-size-sm, 0.75rem);
+  line-height: 1.4;
+  color: var(--bs-secondary-color);
+}
+
+// the matching part of the text
+mark {
+  padding: 0;
+  color: inherit;
+  background: var(--bs-warning-bg-subtle);
+  border-radius: var(--bs-border-radius-sm, 0.25rem);
+}
+
+.dd-autocomplete-message {
+  display: flex;
+  align-items: center;
+  gap: var(--dcms-space-0-5, 0.5rem);
+  padding: var(--dcms-space-0-5, 0.5rem) var(--dcms-space-0-875, 0.875rem);
+  font-size: var(--dcms-font-size-sm, 0.75rem);
+  color: var(--bs-secondary-color);
+}
+
+.dd-autocomplete-error {
+  color: var(--dcms-destructive-color, var(--bs-danger-text-emphasis));
+}
+
+.dd-autocomplete-retry {
+  @include color-mode.neutral-button;
+
+  flex: none;
+  min-height: var(--dcms-size-btn-sm, 1.75rem);
+  margin-inline-start: auto;
+  padding-block: 0;
+  font-size: var(--dcms-font-size-sm, 0.75rem);
+}
+
+.dd-autocomplete-more {
+  padding: var(--dcms-space-0-375, 0.375rem) var(--dcms-space-0-875, 0.875rem);
+  font-size: var(--dcms-font-size-sm, 0.75rem);
+  color: var(--bs-secondary-color);
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.dd-autocomplete-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dcms-space-0-5, 0.5rem);
+  padding: var(--dcms-space-0-5, 0.5rem) var(--dcms-space-0-875, 0.875rem);
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.dd-autocomplete-hint {
+  flex: none;
+  font-size: var(--dcms-font-size-sm, 0.75rem);
+  color: var(--bs-secondary-color);
+
+  kbd {
+    padding: 0 var(--dcms-space-0-25, 0.25rem);
+    font-size: inherit;
+    color: var(--bs-body-color);
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-sm, 0.25rem);
+  }
+}
+
+// subtle primary, 28px
+.dd-autocomplete-create {
+  --bs-btn-color: var(--bs-primary-text-emphasis);
+  --bs-btn-bg: var(--bs-primary-bg-subtle);
+  --bs-btn-border-color: var(--bs-primary-border-subtle);
+  --bs-btn-hover-color: var(--bs-primary-text-emphasis);
+  --bs-btn-hover-bg: var(--bs-primary-bg-subtle);
+  --bs-btn-hover-border-color: var(--bs-primary-text-emphasis);
+  --bs-btn-active-color: var(--bs-primary-text-emphasis);
+  --bs-btn-active-bg: var(--bs-primary-bg-subtle);
+  --bs-btn-active-border-color: var(--bs-primary-text-emphasis);
+
+  min-width: 0;
+  min-height: var(--dcms-size-btn-sm, 1.75rem);
+  padding: 0 var(--dcms-space-0-625, 0.625rem);
+  overflow: hidden;
+  font-size: var(--dcms-font-size-sm, 0.75rem);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @include picker-panel.focus-visible;
+}
