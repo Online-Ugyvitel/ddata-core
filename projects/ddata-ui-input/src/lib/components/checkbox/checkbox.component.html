@@ -1,31 +1,80 @@
-<div [class]="wrapperClass">
-  <label
-    *ngIf="showLabel && !showLabelAfter"
-    [class]="labelClass"
-    [class.disabled]="disabled"
-    [for]="_field + iterable"
+@if (labelAbove) {
+  <div class="dd-field">
+    <label [class]="labelAboveClass" [class.is-disabled]="disabled" [for]="inputId"
+      >{{ _label }}
+      @if (isRequired) {
+        <span class="dd-required" aria-hidden="true"> *</span>
+      }
+    </label>
+    <div
+      class="dd-check"
+      [class]="wrapperClass"
+      [class.form-switch]="appearance === 'switch'"
+      [class.dd-check-has-state]="stateText"
+    >
+      <ng-container *ngTemplateOutlet="control"></ng-container>
+    </div>
+    <ng-container *ngTemplateOutlet="messages"></ng-container>
+  </div>
+} @else {
+  <div
+    class="dd-check"
+    [class]="wrapperClass"
+    [class.form-switch]="appearance === 'switch'"
+    [class.dd-switch-row]="layout === 'inline'"
+    [class.dd-check-has-state]="stateText"
   >
-    {{ _label }}:
-  </label>
+    <ng-container *ngTemplateOutlet="control"></ng-container>
+    @if (showLabel) {
+      <label
+        class="dd-check-label"
+        [class]="labelClass"
+        [class.is-disabled]="disabled"
+        [for]="inputId"
+        >{{ _label }}
+        @if (isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+    }
+    <ng-container *ngTemplateOutlet="messages"></ng-container>
+  </div>
+}
 
-  <button
-    type="button"
-    class="btn dd-btn-neutral"
-    (click)="clicked()"
-    [disabled]="disabled"
-    [id]="_field + iterable"
-    [name]="_field + iterable"
+<ng-template #control>
+  @if (stateText) {
+    <span class="dd-check-state" aria-hidden="true">{{
+      checked ? stateTextOn : stateTextOff
+    }}</span>
+  }
+  <input
+    type="checkbox"
+    class="form-check-input"
+    [class]="inputClass"
+    [class.is-invalid]="isInvalid"
+    [attr.role]="appearance === 'switch' ? 'switch' : null"
+    [id]="inputId"
+    [attr.name]="inputId"
     [title]="_label"
-  >
-    <fa-icon [icon]="getIcon()"></fa-icon>
-  </button>
+    [checked]="checked"
+    [indeterminate]="indeterminate"
+    [disabled]="disabled"
+    [attr.aria-label]="showLabel ? null : _label"
+    [attr.aria-invalid]="isInvalid || null"
+    [attr.aria-required]="isRequired || null"
+    [attr.aria-describedby]="describedBy"
+    (change)="clicked()"
+  />
+</ng-template>
 
-  <label
-    *ngIf="showLabel && showLabelAfter"
-    [class]="labelClass"
-    [class.disabled]="disabled"
-    [for]="_field + iterable"
-  >
-    {{ _label }}
-  </label>
-</div>
+<ng-template #messages>
+  @if (helpMessage !== '') {
+    <small class="form-text" [id]="helpId">{{ helpMessage }}</small>
+  }
+  @if (showError) {
+    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
+      <fa-icon [icon]="icon.warning" aria-hidden="true"></fa-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+</ng-template>

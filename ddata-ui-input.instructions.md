@@ -851,33 +851,39 @@ validationRules = {
 ### 2. DdataInputCheckboxComponent
 
 **Selector:** `dd-input-checkbox`
-**Purpose:** Checkbox input with customizable icons
+**Purpose:** Native `input[type=checkbox]` for a boolean field: a check box, or a switch (`role="switch"`) with `appearance="switch"`
 
 #### Inputs
 - `model: BaseModelInterface & FieldsInterface` - Data model (required)
 - `field: string` - Field name (default: 'isValid')
 - `disabled: boolean` - Disable checkbox (default: false)
-- `showLabel: boolean` - Show label (default: true)
-- `showLabelAfter: boolean` - Show label after checkbox (default: true)
-- `labelClass: string` - Label CSS class (default: 'col pl-2 col-form-label')
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex')
-- `iconOn: IconDefinition` - Icon when checked (default: faCheckSquare)
-- `iconOff: IconDefinition` - Icon when unchecked (default: faSquare)
+- `showLabel: boolean` - Show label; when `false` the label is the `aria-label` of the input (default: true)
+- `showLabelAfter: boolean` - `true`: label after the box; `false`: label above the box (default: true)
+- `appearance: 'check' | 'switch'` - Check box or switch (default: 'check')
+- `indeterminate: boolean` - Mixed state, bound to the DOM property (default: false)
+- `layout: 'stacked' | 'inline'` - `inline`: settings row, label left, switch at the right end (default: 'stacked')
+- `stateText: boolean` - Show "Igen" / "Nem" before the box (default: false); texts: `stateTextOn`, `stateTextOff`
+- `helpText`, `errorText`, `errorSuggestion: string` - Help and error text like the other fields
+- `inputClass: string` - Extra input CSS class (default: '')
+- `labelClass: string` - Label CSS class (default: 'form-check-label'; `form-label` above the box)
+- `wrapperClass: string` - Wrapper CSS class (default: 'form-check')
+- `iconOn` / `iconOff: IconDefinition` - Deprecated, do nothing
 
 #### Outputs
 - `changed: EventEmitter<boolean>` - Emitted when checkbox state changes
 
 #### Methods
-- `clicked(): void` - Handles checkbox click and toggles value
-- `getIcon(): IconDefinition` - Returns appropriate icon based on current state
+- `clicked(): void` - Toggles the value (not when disabled) and emits it
 
 #### Usage Example
 ```typescript
 // Template
-<dd-input-checkbox 
-  [model]="settingsModel" 
+<dd-input-checkbox
+  [model]="settingsModel"
   field="isEnabled"
-  [showLabelAfter]="true"
+  appearance="switch"
+  layout="inline"
+  [stateText]="true"
   (changed)="onToggleChanged($event)">
 </dd-input-checkbox>
 ```
