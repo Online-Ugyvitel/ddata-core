@@ -1,7 +1,7 @@
+import { CdkMenuModule } from '@angular/cdk/menu';
 import { CommonModule } from '@angular/common';
 import { Injector, ModuleWithProviders, NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatMenuModule } from '@angular/material/menu';
 import { RouterModule } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { DdataUiCommonModule } from '@netdjw/ddata-ui-common';
@@ -34,7 +34,7 @@ const components = [
     CommonModule,
     FormsModule,
     RouterModule,
-    MatMenuModule,
+    CdkMenuModule,
     FontAwesomeModule,
     DdataUiCommonModule,
     DdataUiDialogModule
