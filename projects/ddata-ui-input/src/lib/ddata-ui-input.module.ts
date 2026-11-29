@@ -1,3 +1,5 @@
+import { A11yModule } from '@angular/cdk/a11y';
+import { OverlayModule } from '@angular/cdk/overlay';
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -6,10 +8,13 @@ import { DdataUiCommonModule } from '@netdjw/ddata-ui-common';
 import { ColorPickerComponent, ColorPickerDirective } from 'ngx-color-picker';
 import { MatTimepickerModule, provideNativeDateTimeAdapter } from '@dhutaryan/ngx-mat-timepicker';
 
-import { NgbDatepickerModule } from '@ng-bootstrap/ng-bootstrap';
+import { DdataCalendarPanelComponent } from './components/calendar-panel/calendar-panel.component';
 import { DdataInputCheckboxComponent } from './components/checkbox/checkbox.component';
 import { DdataInputColorComponent } from './components/color/color-input.component';
 import { DdataInputDateComponent } from './components/date/date-input.component';
+import { DdataDatePickerPanelComponent } from './components/date/date-picker-panel/date-picker-panel.component';
+import { DdataInputDateRangeComponent } from './components/date-range/date-range-input.component';
+import { DdataDateRangePanelComponent } from './components/date-range/date-range-panel/date-range-panel.component';
 import { DdataInputComponent } from './components/input/input.component';
 import { DdataInputSearchComponent } from './components/search/search.component';
 import { DdataAutocompleteSelectComponent } from './components/select/autocomplete-select/autocomplete-select.component';
@@ -28,10 +33,14 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
 
 @NgModule({
   declarations: [
+    DdataCalendarPanelComponent,
+    DdataDatePickerPanelComponent,
+    DdataDateRangePanelComponent,
     DdataInputCheckboxComponent,
     DdataInputColorComponent,
     DdataInputComponent,
     DdataInputDateComponent,
+    DdataInputDateRangeComponent,
     DdataInputSearchComponent,
     DdataInputTimeComponent,
     DdataSelectComponent,
@@ -55,7 +64,8 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
     // Third-party modules
     FontAwesomeModule,
     MatTimepickerModule,
-    NgbDatepickerModule,
+    OverlayModule,
+    A11yModule,
 
     // Third-party standalone components (v20.0.0+)
     ColorPickerComponent,
@@ -65,10 +75,12 @@ import { DescriptionPipe } from './pipes/description/description.pipe';
     DdataUiCommonModule
   ],
   exports: [
+    DdataCalendarPanelComponent,
     DdataInputCheckboxComponent,
     DdataInputColorComponent,
     DdataInputComponent,
     DdataInputDateComponent,
+    DdataInputDateRangeComponent,
     DdataInputSearchComponent,
     DdataInputTimeComponent,
     DdataSelectComponent,

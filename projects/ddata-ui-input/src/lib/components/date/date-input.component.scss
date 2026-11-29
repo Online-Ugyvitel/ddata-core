@@ -1,12 +1,16 @@
 @use '../../styles/form-field';
 @use '../../styles/form-control';
+@use '../../styles/picker-panel';
 
 :host {
   position: relative;
   flex: 1 1 auto;
 }
 
-// the calendar icon is a decorative suffix inside the control; the input opens the panel too
-.dd-control-icon {
-  cursor: pointer;
+// the input opens the calendar too, typing stays possible
+.dd-control .dd-control-input {
+  cursor: text;
 }
+
+@include picker-panel.control-open;
+@include picker-panel.control-button;

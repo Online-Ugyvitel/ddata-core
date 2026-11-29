@@ -8,6 +8,10 @@ export * from './lib/models/dialog/content/dialog-content.interface';
 
 export * from './lib/models/icon-set/icon-set.interface';
 
+export * from './lib/models/date/date-struct.interface';
+export * from './lib/models/date/date-time-value.interface';
+export * from './lib/models/date/quick-pick.interface';
+
 export * from './lib/models/lang/lang.interface';
 
 export * from './lib/models/search/search.interface';
@@ -26,12 +30,18 @@ export * from './lib/services/pwned-passwords/pwned-passwords-config.interface';
 export * from './lib/services/pwned-passwords/pwned-passwords-fetch.type';
 export * from './lib/services/pwned-passwords/pwned-passwords.const';
 export * from './lib/services/pwned-passwords/pwned-passwords.service';
+export * from './lib/services/picker-overlay/picker-overlay-config.interface';
+export * from './lib/services/picker-overlay/picker-overlay-ref';
+export * from './lib/services/picker-overlay/picker-overlay.service';
 
 export * from './lib/components/autocomplete-box/autocomplete-box.component';
+export * from './lib/components/calendar-panel/calendar-day.interface';
+export * from './lib/components/calendar-panel/calendar-panel.component';
 export * from './lib/components/checkbox/checkbox.component';
 export * from './lib/components/character-counter/character-counter.component';
 export * from './lib/components/color/color-input.component';
 export * from './lib/components/date/date-input.component';
+export * from './lib/components/date-range/date-range-input.component';
 export * from './lib/components/input/input.component';
 export * from './lib/components/multilanguage-name/multilanguage-name.component';
 export * from './lib/components/password-strength-o-meter/password-strength-o-meter.component';

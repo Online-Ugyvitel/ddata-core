@@ -22,15 +22,18 @@
       }
     } @else {
       <div
+        #control
         class="dd-control"
         [class.dd-control-sm]="size === 'sm'"
         [class.is-invalid]="isInvalid"
         [class.is-disabled]="disabled"
+        [class.is-open]="isOpen"
       >
         @if (_prepend !== '') {
           <span class="dd-control-affix">{{ _prepend }}</span>
         }
         <input
+          #inputBox
           class="dd-control-input"
           [class]="inputClass"
           [disabled]="disabled"
@@ -38,23 +41,33 @@
           [name]="inputId"
           [placeholder]="_placeholder"
           [title]="_title"
-          [value]="model[_field]"
-          (dateSelect)="change($event)"
+          [value]="displayValue"
           type="text"
-          ngbDatepicker
-          [minDate]="minDate"
-          [maxDate]="maxDate"
-          #d="ngbDatepicker"
-          (click)="d.toggle()"
+          autocomplete="off"
+          role="combobox"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="isOpen"
+          [attr.aria-controls]="isOpen ? panelId : null"
+          (click)="open()"
+          (keydown)="onInputKeydown($event)"
           (change)="typeChange($event)"
           [attr.aria-invalid]="isInvalid || null"
           [attr.aria-required]="_isRequired || null"
           [attr.aria-describedby]="describedBy"
         />
         @if (!disabled && showIcon) {
-          <span class="dd-control-affix dd-control-icon" aria-hidden="true" (click)="d.toggle()">
-            <fa-icon [icon]="icon.calendar"></fa-icon>
-          </span>
+          <button
+            type="button"
+            class="dd-control-icon"
+            [class]="buttonClass"
+            [attr.aria-label]="openLabel"
+            [attr.aria-expanded]="isOpen"
+            [attr.aria-controls]="isOpen ? panelId : null"
+            aria-haspopup="dialog"
+            (click)="toggle()"
+          >
+            <fa-icon [icon]="icon.calendar" aria-hidden="true"></fa-icon>
+          </button>
         }
         @if (_append !== '') {
           <span class="dd-control-affix">{{ _append }}</span>
@@ -72,3 +85,22 @@
     </div>
   }
 </div>
+
+<ng-template #panelTemplate>
+  <dd-date-picker-panel
+    [value]="calendarValue"
+    [time]="timeValue"
+    [min]="minIso"
+    [max]="maxIso"
+    [weekStart]="weekStart"
+    [withTime]="withTime"
+    [quickPicks]="quickPicks"
+    [applyLabel]="applyLabel"
+    [cancelLabel]="cancelLabel"
+    (dateSelected)="onPanelDate($event)"
+    (applied)="onPanelApply($event)"
+    (cancelled)="close()"
+  >
+    <ng-content select="[ddPickerInfo]"></ng-content>
+  </dd-date-picker-panel>
+</ng-template>

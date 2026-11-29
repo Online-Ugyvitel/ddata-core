@@ -278,7 +278,7 @@ Instead of implementing these patterns repeatedly:
 
 **Date Picker Integration:**
 ```typescript
-// Instead of integrating ng-bootstrap datepicker manually
+// Instead of building a calendar overlay manually
 <dd-input-date [model]="event" field="startDate" format="DD/MM/YYYY"></dd-input-date>
 <!-- Automatically includes:
 - Calendar popup
@@ -442,7 +442,7 @@ export class User extends BaseModel {
 - **@fortawesome/angular-fontawesome** (>=0.7.0) - Icon components (used in checkbox, buttons)
 - **@fortawesome/fontawesome-svg-core** (>=1.2.30) - FontAwesome core library
 - **@fortawesome/free-solid-svg-icons** (>=5.14.0) - Solid icon set (check, square, calendar, clock icons)
-- **@ng-bootstrap/ng-bootstrap** (>=12.0.0) - Bootstrap components (date picker integration)
+- **@angular/cdk** (>=22.1.1 <23) - Overlay and a11y primitives of the calendar panel (`PickerOverlayService`)
 - **ngx-color-picker** (^20.0.0) - Advanced color picker with palettes and formats
 - **@dhutaryan/ngx-mat-timepicker** (^21.0.0) - Material Design time picker (replaces ngx-material-timepicker)
 
@@ -456,7 +456,7 @@ export class User extends BaseModel {
 
 - **@netdjw/ddata-core**: Without this, components won't have validation, field metadata, or model structure
 - **FontAwesome**: Provides consistent iconography across all input components
-- **ng-bootstrap**: Powers the professional date picker experience
+- **@angular/cdk**: Positions the picker panels (calendar) in an overlay that dialogs never clip
 - **ngx-color-picker**: Enables advanced color selection with RGB, HSL, HEX support  
 - **@dhutaryan/ngx-mat-timepicker**: Provides intuitive time selection with 12/24 hour formats
 - **moment**: Handles complex date operations and formatting consistently
@@ -928,54 +928,63 @@ validationRules = {
 ### 4. DdataInputDateComponent
 
 **Selector:** `dd-input-date`
-**Purpose:** Date picker using ng-bootstrap datepicker
+**Purpose:** Date field with a calendar panel opened in a CDK overlay (`dd-calendar-panel` via `PickerOverlayService`); no `@ng-bootstrap/ng-bootstrap`. Typing stays possible, the panel is a convenience.
 
 #### Inputs
-- `model: BaseModelInterface & FieldsInterface` - Data model (required)
-- `field: string` - Field name (default: 'isValid')
-- `disabled: boolean` - Disable input (default: false)
-- `inputClass: string` - Input CSS class (default: 'form-control')
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
+- `model: BaseModelInterface & FieldsInterface` - Data model (required; `null` → empty `BaseModel`)
+- `field: string` - Field name (default: `''`; the string `'undefined'` → `'isValid'`)
+- `disabled: boolean` - Disable input, the panel does not open (default: false)
+- `isViewOnly: boolean` - Read-only `div`, the panel does not open (default: false)
 - `showLabel: boolean` - Show label (default: true)
 - `autoFocus: boolean` - Auto focus on load (default: false)
-- `isViewOnly: boolean` - Read-only mode (default: false)
-- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-light')
-- `buttonClass: string` - Button CSS class (default: 'input-group-prepend btn btn-light mb-0')
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
-- `format: string` - Date format (default: 'YYYY-MM-DD')
+- `showIcon: boolean` - Show the calendar icon button (default: true)
+- `format: string` - moment.js format of typed dates and string `min`/`max` (default: 'YYYY-MM-DD'); picked days are always `YYYY-MM-DD`
 - `separator: string` - Date separator (default: '-')
-- `labelApply: string` - Apply button label (default: 'OK')
-- `labelCancel: string` - Cancel button label (default: 'Cancel')
-- `position: 'left' | 'center' | 'right'` - Popup position (default: 'center')
-- `direction: 'up' | 'down'` - Popup direction (default: 'down')
-- `showIcon: boolean` - Show calendar icon (default: true)
-- `autoApply: boolean` - Auto apply selection (default: true)
-- `singleDatePicker: boolean` - Single date mode (default: true)
-- `moment: unknown` - Moment.js instance (default: moment)
-- `append: string` - Text to append after input
-- `prepend: string` - Text to prepend before input
+- `min` / `max: Date | string | null` - Inclusive limits (default: null); days outside are `aria-disabled` in the calendar, a typed date outside is not written and the field gets into `validationErrors`
+- `weekStart: 0 | 1` - First day of the week (default: 1 = Monday)
+- `withTime: boolean` - Date and time mode (default: false): quick pick chips, "Dátum" + "Idő" fields, `[ddPickerInfo]` slot, footer ("Mégse" + `applyLabel`)
+- `timeField: string` - Model time field, `HH:mm` (default: '')
+- `quickPicks: Array<DdQuickPick> | null` - Chips of `withTime` mode (default: null = "Most", "Holnap 9:00", "Hétfő 9:00", "Egyéni"; `[]` = none). `DdQuickPick = { label: string; date: string | (() => string); time?: string | (() => string) }`; an empty `date` keeps the panel values ("Egyéni")
+- `applyLabel: string` (default: 'Alkalmaz'), `cancelLabel: string` (default: 'Mégse') - `withTime` footer buttons
+- `openLabel: string` - Accessible name of the icon button (default: 'Naptár megnyitása')
+- `pickerLabel: string` - Panel name prefix, the panel is "`pickerLabel`: <label>" (default: 'Dátum választása')
+- `moment: typeof moment` - Moment.js instance (default: moment)
+- `append` / `prepend: string` - Suffix / prefix text inside the control
 - `labelText: string` - Override label text
+- `helpText`, `errorText`, `errorSuggestion: string`, `size: 'md' | 'sm'`, `layout: 'stacked' | 'inline'` - Form field skeleton
+- `inputClass` (default: 'form-control'), `labelClass` (default: 'form-label'), `inputBlockClass` (default: 'dd-field-control'), `wrapperClass` (default: 'dd-field'), `viewOnlyClass` (default: 'form-control border-0 bg-body-tertiary')
+- `buttonClass: string` - Class of the calendar icon button inside the control that opens the panel (default: 'dd-control-button')
+- Deprecated, accepted but without effect: `inputBlockExtraClass`, `labelApply` ('OK'), `labelCancel` ('Cancel'), `position` ('center'), `direction` ('down'), `autoApply` (true), `singleDatePicker` (true)
 
 #### Outputs
-- `changed: EventEmitter<BaseModelInterface & FieldsInterface>` - Emitted when date changes
+- `changed: EventEmitter<BaseModelInterface & FieldsInterface>` - Emitted when a picked (or, with `withTime`, applied) date is valid
 
 #### Methods
-- `change(value: NgbDate): void` - Handles date selection from calendar
-- `typeChange(event: Event): void` - Handles manual date input
+- `open()`, `close()`, `toggle()` - Panel control (click on the field, the icon button and Alt+ArrowDown open it)
+- `selectDate(value: string | null): void` - Writes `YYYY-MM-DD` (`null` = empty) to `model[field]`, validates, emits `changed`
+- `change(value: DateStructInterface): void` - **Deprecated**, `{ year, month, day }` → `selectDate`
+- `typeChange(event: Event): void` - Handles manual date input (with `withTime`: "<date> <time>")
+
+#### Behaviour
+- The field is `role="combobox"`, `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; the overlay pane is `role="dialog"`, `aria-modal="false"`, class `dd-picker-panel`, copies the closest `[data-bs-theme]`.
+- Calendar keys (APG Date Picker Dialog): arrows ±1 day / week, Home/End week start/end, PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick, Escape close. The focus goes to the selected (or today's) day on open and back to the field on close.
+- Escape closes only the panel (the event is stopped, a surrounding modal stays open); an outside click closes it; `ngOnDestroy` removes the overlay.
+- Hungarian names via `Intl` `hu-HU` ("2026. november", H K Sze Cs P Szo V, full date `aria-label`s); the month title is `aria-live="polite"`.
+- The package sets no global z-index; set it on `.cdk-overlay-container` in the application if needed.
 
 #### Usage Example
-```typescript
-// Template
-<dd-input-date 
-  [model]="eventModel" 
-  field="startDate"
-  format="DD/MM/YYYY"
-  [showIcon]="true"
-  (changed)="onDateChanged($event)">
+```html
+<dd-input-date [model]="post" field="publish_date" [min]="today" (changed)="onDateChanged($event)"></dd-input-date>
+
+<dd-input-date [model]="post" field="publish_date" [withTime]="true" timeField="publish_time" [min]="today">
+  <p ddPickerInfo>A bejegyzés az Időzített csoportba kerül, és nov. 10-én 9:00-kor jelenik meg.</p>
 </dd-input-date>
+
+<!-- date range for filters: two clicks in one calendar, reversed ranges are swapped -->
+<dd-input-date-range [model]="filter" field="date_from" endField="date_to"></dd-input-date-range>
 ```
+
+`dd-input-date-range` (`DdataInputDateRangeComponent`): inputs `model`, `field` (start), `endField` (end), `min`, `max`, `weekStart`, `showLabel`, `labelText`, `disabled`, `isViewOnly`, `withTime` + `timeField` + `endTimeField`, `quickPicks: Array<DdRangeQuickPick> | null` (default "Ma", "Elmúlt 7 nap", "Elmúlt 30 nap", "Ez a hónap"; `DdRangeQuickPick = { label; start; end }`, strings or functions), `separator` (' – '), `applyLabel` ('Alkalmaz'), `clearLabel` ('Törlés'), `startLabel` ('Kezdete'), `endLabel` ('Vége'), `openLabel`, `pickerLabel` ('Időszak választása') and the common field inputs of `dd-input`; output `changed` (when every field with validation rules is valid). "Törlés" empties both fields.
 
 ### 5. DdataInputTimeComponent
 
@@ -2645,6 +2654,10 @@ Unless noted otherwise, the symbols below are exported from `@netdjw/ddata-ui-in
 | `DdataInputCheckboxComponent` | component | `dd-input-checkbox` | yes |
 | `DdataInputColorComponent` | component | `dd-input-color` | yes |
 | `DdataInputDateComponent` | component | `dd-input-date` | yes |
+| `DdataInputDateRangeComponent` | component | `dd-input-date-range` | yes |
+| `DdataCalendarPanelComponent` | component | `dd-calendar-panel` (calendar grid: `value`, `min`, `max`, `weekStart`, `rangeStart`, `rangeEnd`, `autoFocus`; outputs `valueChange`, `monthChange`, `hoverChange`) | yes |
+| `PickerOverlayService` / `PickerOverlayRef` / `PickerOverlayConfigInterface` | service / class / interface | `open({ origin, template, viewContainerRef?, ariaLabel, role, panelClass?, id?, returnFocusTo? })` → `PickerOverlayRef` (`closed`, `close()`, `isOpen`, `id`, `updatePosition()`); CDK overlay below the field, closes on Escape / outside click | - |
+| `DateStructInterface`, `DdQuickPick`, `DdRangeQuickPick`, `DdDateTimeValueInterface`, `DdDateRangeValueInterface`, `CalendarDayInterface` | models | date picker types | - |
 | `DdataInputTimeComponent` | component | `dd-input-time` | yes |
 | `DdataTextareaComponent` | component | `dd-textarea` | yes |
 | `DdataSelectComponent` | component | `dd-select` (wrapper, delegates by `mode`) | yes |

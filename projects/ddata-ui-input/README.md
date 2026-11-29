@@ -94,8 +94,10 @@ switch restyles open lists, dialogs and the colour picker without re-rendering.
 - View-only fields default to `form-control border-0 bg-body-tertiary` (`viewOnlyClass` of
   `dd-input`, `dd-textarea`, `dd-input-date` and `dd-input-time`).
 - Buttons that used to be `btn-light` use the package's colour-mode-aware `dd-btn-neutral` style;
-  the date picker button is configurable through `buttonClass`
-  (default `input-group-prepend btn dd-btn-neutral mb-0`).
+  the calendar icon button of `dd-input-date` / `dd-input-date-range` is configurable through
+  `buttonClass` (default `dd-control-button`, a borderless icon suffix inside the control).
+- The calendar panels open in a CDK overlay under `body`; the closest `[data-bs-theme]` of the
+  field is copied to the overlay pane, so a local colour mode boundary is kept.
 - The keyboard-selected option of the autocomplete lists is shown with at least 7:1 text contrast,
   bold text and an edge bar, not by colour alone.
 - Focus outlines use `--bs-primary-text-emphasis` because `--bs-focus-ring-color` is translucent;
