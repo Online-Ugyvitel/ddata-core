@@ -768,6 +768,20 @@ describe('DdataTextareaComponent', () => {
       expect(query('.dd-field').classList).toContain('dd-field-inline');
     });
 
+    it('should keep the help in the label column and the counter under the control when inline', () => {
+      render({ layout: 'inline', helpText: 'Súgó', enableCharacterCounter: true });
+      const children = Array.from(query('.dd-field-inline').children).map((child) =>
+        ['dd-field-label-col', 'dd-field-block', 'dd-field-counter-below'].find((name) =>
+          child.classList.contains(name)
+        )
+      );
+
+      expect(children).toEqual(['dd-field-label-col', 'dd-field-block', 'dd-field-counter-below']);
+      expect(query('.dd-field-label-col > .dd-field-label-row > label')).not.toBeNull();
+      expect(query('.dd-field-label-col > .form-text').textContent.trim()).toBe('Súgó');
+      expect(query('.dd-field-counter-below character-counter')).not.toBeNull();
+    });
+
     it('should render no .dd-control and no counter in view only mode', () => {
       render({ isViewOnly: true, enableCharacterCounter: true });
 

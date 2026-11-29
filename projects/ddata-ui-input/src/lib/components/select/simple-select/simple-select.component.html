@@ -1,15 +1,14 @@
+<!-- eslint-disable @angular-eslint/template/cyclomatic-complexity -->
 @if (model) {
   <div [class]="wrapperClass" [class.dd-field-inline]="layout === 'inline'">
-    <!-- label -->
-    @if (showLabel) {
-      <div class="dd-field-label-row">
-        <label [class]="labelClass" [for]="id"
-          >{{ labelText }}
-          @if (isRequired) {
-            <span class="dd-required" aria-hidden="true"> *</span>
-          }
-        </label>
+    @if (layout === 'inline') {
+      <!-- label column: label, help and error on the left, the control on the right -->
+      <div class="dd-field-label-col">
+        <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+        <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
       </div>
+    } @else {
+      <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
     }
 
     <!-- select -->
@@ -56,14 +55,33 @@
         }
       </div>
     </div>
-    @if (helpMessage !== '') {
-      <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
-    }
-    @if (showError) {
-      <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
-        <fa-icon [icon]="warningIcon" aria-hidden="true"></fa-icon>
-        <span>{{ errorMessage }}</span>
-      </div>
+    @if (layout !== 'inline') {
+      <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
     }
   </div>
 }
+
+<ng-template #fieldLabel>
+  @if (showLabel) {
+    <div class="dd-field-label-row">
+      <label [class]="labelClass" [for]="id"
+        >{{ labelText }}
+        @if (isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+    </div>
+  }
+</ng-template>
+
+<ng-template #fieldMessages>
+  @if (helpMessage !== '') {
+    <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
+  }
+  @if (showError) {
+    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
+      <fa-icon [icon]="warningIcon" aria-hidden="true"></fa-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+</ng-template>

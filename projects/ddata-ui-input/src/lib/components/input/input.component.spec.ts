@@ -876,6 +876,38 @@ describe('InputBoxComponent', () => {
       expect(element.firstElementChild.classList).not.toContain('dd-field-inline');
     });
 
+    it('should keep the label, the help and the error in the label column of the inline layout', () => {
+      render({ field: 'name', model: invalidModel(), layout: 'inline', errorText: 'Hibás név.' });
+      const wrapper: HTMLElement = element.firstElementChild;
+      const column = wrapper.querySelector(':scope > .dd-field-label-col');
+
+      expect(wrapper.children.length).toBe(2);
+      expect(wrapper.children[0]).toBe(column);
+      expect(wrapper.children[1].matches('.dd-field-block.dd-field-control')).toBe(true);
+      expect(Array.from(column.children).map((child) => child.classList[0])).toEqual([
+        'dd-field-label-row',
+        'form-text',
+        'invalid-feedback'
+      ]);
+      expect(describedBy()).toEqual([
+        column.querySelector('.form-text').id,
+        column.querySelector('.invalid-feedback').id
+      ]);
+    });
+
+    it('should render the help and the error after the control in the stacked layout', () => {
+      render({ field: 'name', model: invalidModel(), errorText: 'Hibás név.' });
+
+      expect(element.querySelector('.dd-field-label-col')).toBeNull();
+      expect(
+        Array.from(element.firstElementChild.children).map((child) =>
+          ['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback'].find((name) =>
+            child.classList.contains(name)
+          )
+        )
+      ).toEqual(['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback']);
+    });
+
     it('should mark the control as disabled', () => {
       render({ field: 'name', model: new FakeModel(), disabled: true });
 

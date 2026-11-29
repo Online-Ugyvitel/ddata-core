@@ -1,13 +1,12 @@
 <div [class]="wrapperClass" [class.dd-field-inline]="layout === 'inline'">
-  @if (showLabel) {
-    <div class="dd-field-label-row">
-      <label [class]="labelClass" [for]="inputId"
-        >{{ _label }}
-        @if (_isRequired) {
-          <span class="dd-required" aria-hidden="true"> *</span>
-        }
-      </label>
+  @if (layout === 'inline') {
+    <!-- label column: label, help and error on the left, the control on the right -->
+    <div class="dd-field-label-col">
+      <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+      <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
     </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
   }
   <div [class]="inputBlockClass" class="dd-field-block">
     <div
@@ -51,6 +50,25 @@
       }
     </div>
   </div>
+  @if (layout !== 'inline') {
+    <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
+  }
+</div>
+
+<ng-template #fieldLabel>
+  @if (showLabel) {
+    <div class="dd-field-label-row">
+      <label [class]="labelClass" [for]="inputId"
+        >{{ _label }}
+        @if (_isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+    </div>
+  }
+</ng-template>
+
+<ng-template #fieldMessages>
   @if (helpMessage !== '') {
     <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
   }
@@ -60,4 +78,4 @@
       <span>{{ errorMessage }}</span>
     </div>
   }
-</div>
+</ng-template>

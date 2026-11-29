@@ -91,7 +91,7 @@ export class DdataMultipleSelectComponent {
   @Input() disableShowSelectedItems = false;
   @Input() showIcon = false;
   @Input() selectedElementsBlockClass = 'col-12 d-flex flex-wrap px-0';
-  @Input() selectedElementsBlockExtraClass = 'col-md-9 d-flex flex-wrap';
+  @Input() selectedElementsBlockExtraClass = 'd-flex flex-wrap';
 
   // dialog
   @Input() set dialogSettings(value: DialogContentWithOptionsInterface) {
@@ -127,6 +127,10 @@ export class DdataMultipleSelectComponent {
 
   get id(): string {
     return `${this.field}_${this.random}`;
+  }
+
+  get labelId(): string {
+    return `${this.id}_label`;
   }
 
   get helpId(): string {
@@ -191,6 +195,18 @@ export class DdataMultipleSelectComponent {
 
     this.isModalVisible = true;
     this.changeDetector.detectChanges();
+  }
+
+  /**
+   * Enter and Space open the dialog like a click: the trigger is a focusable `div[role=combobox]`.
+   */
+  onTriggerKeydown(event: KeyboardEvent): void {
+    if (this.disabled || (event.key !== 'Enter' && event.key !== ' ')) {
+      return;
+    }
+
+    event.preventDefault();
+    this.showModal();
   }
 
   hideModal(): void {

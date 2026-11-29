@@ -1,15 +1,13 @@
 <!-- eslint-disable @angular-eslint/template/cyclomatic-complexity -->
 <div [class]="wrapperClass" [class.dd-field-inline]="layout === 'inline'">
-  <!-- label -->
-  @if (showLabel) {
-    <div class="dd-field-label-row">
-      <label [class]="labelClass" [for]="id"
-        >{{ labelText }}
-        @if (isRequired) {
-          <span class="dd-required" aria-hidden="true"> *</span>
-        }
-      </label>
+  @if (layout === 'inline') {
+    <!-- label column: label, help and error on the left, the control on the right -->
+    <div class="dd-field-label-col">
+      <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+      <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
     </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
   }
 
   <div [class]="inputBlockClass" class="dd-field-block">
@@ -31,14 +29,18 @@
           [class.dd-control-placeholder]="!model[field] || model[field].length === 0"
           [id]="id"
           [ngClass]="{ disabled: disabled }"
+          [attr.aria-labelledby]="showLabel ? labelId : null"
+          [attr.aria-label]="showLabel ? null : labelText || null"
           [attr.aria-required]="isRequired || null"
           [attr.aria-invalid]="isInvalid || null"
           [attr.aria-describedby]="describedBy"
-          [attr.aria-expanded]="false"
-          [attr.aria-haspopup]="true"
+          [attr.aria-disabled]="disabled || null"
+          [attr.aria-expanded]="isModalVisible"
+          aria-haspopup="dialog"
           role="combobox"
           [attr.tabindex]="disabled ? -1 : 0"
           (click)="!disabled && showModal()"
+          (keydown)="onTriggerKeydown($event)"
         >
           <!-- if there isn't any selected items -->
           @if (!model[field] || model[field].length === 0) {
@@ -90,14 +92,8 @@
       </div>
     }
   }
-  @if (helpMessage !== '') {
-    <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
-  }
-  @if (showError) {
-    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
-      <fa-icon [icon]="warningIcon" aria-hidden="true"></fa-icon>
-      <span>{{ errorMessage }}</span>
-    </div>
+  @if (layout !== 'inline') {
+    <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
   }
 </div>
 
@@ -116,3 +112,28 @@
     (selectModel)="selectModelEmit($event)"
   ></dd-multiple-select-dialog>
 }
+
+<ng-template #fieldLabel>
+  @if (showLabel) {
+    <div class="dd-field-label-row">
+      <label [class]="labelClass" [id]="labelId" [for]="id"
+        >{{ labelText }}
+        @if (isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+    </div>
+  }
+</ng-template>
+
+<ng-template #fieldMessages>
+  @if (helpMessage !== '') {
+    <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
+  }
+  @if (showError) {
+    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
+      <fa-icon [icon]="warningIcon" aria-hidden="true"></fa-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+</ng-template>

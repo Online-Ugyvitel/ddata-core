@@ -67,28 +67,42 @@
   margin-top: var(--dcms-space-0-25, 0.25rem);
 }
 
-// layout="inline": the label column (label, help, error) on the left, the control on the right,
-// e.g. for settings rows. A grid keeps the help and the error in the label column.
+// layout="inline": the label column (.dd-field-label-col: label, help, error) on the left, the
+// control on the right, e.g. for settings rows.
 .dd-field-inline {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: start;
+  align-items: flex-start;
   column-gap: var(--dcms-space-0-75, 0.75rem);
 
+  > .dd-field-label-col {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--dcms-space-0-25, 0.25rem);
+    min-width: 0;
+  }
+
   > .dd-field-label-row {
-    grid-column: 1;
-    grid-row: 1;
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   > .dd-field-block {
-    grid-column: 2;
-    grid-row: 1 / span 3;
+    flex: 0 1 auto;
   }
 
-  > .form-text,
-  > .invalid-feedback,
-  > .dd-field-warning {
-    grid-column: 1;
+  // anything else under the row (the textarea counter, the selected items of the multiple
+  // select) takes a full line below it
+  > :not(.dd-field-label-col, .dd-field-label-row, .dd-field-block) {
+    flex: 0 0 100%;
+  }
+
+  // the textarea counter stays under the control, at the right
+  > .dd-field-counter-below {
+    display: flex;
+    justify-content: flex-end;
   }
 }

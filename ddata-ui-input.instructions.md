@@ -542,10 +542,18 @@ These properties work consistently across all input components:
 | `field` | `string` | `'isValid'` | Field name in the model to bind to |
 | `disabled` | `boolean` | `false` | Disables the input component |
 | `showLabel` | `boolean` | `true` | Shows/hides the field label |
-| `labelClass` | `string` | `'col-12 col-md-3 px-0 col-form-label'` | CSS classes for label element |
+| `labelClass` | `string` | `'form-label'` | CSS classes for label element |
 | `inputClass` | `string` | `'form-control'` | CSS classes for input element |
-| `wrapperClass` | `string` | `'d-flex flex-wrap'` | CSS classes for wrapper container |
+| `wrapperClass` | `string` | `'dd-field'` | CSS classes for wrapper container |
+| `inputBlockClass` | `string` | `'dd-field-control'` | CSS classes for the block around the `.dd-control` box |
+| `inputBlockExtraClass` | `string` | `''` | Deprecated, does nothing |
 | `labelText` | `string` | `''` | Override label text (ignores model.fields) |
+| `helpText` | `string` | `''` | Help text under the control; falls back to `model.fields[field].help` |
+| `errorText` | `string` | `''` | Error message of an invalid field; overrides `model.getFieldErrorMessage(field)` |
+| `errorSuggestion` | `string` | `''` | Second sentence of the error message, after a space |
+| `counterPlacement` | `'label' \| 'control'` | `'label'` | Counter in the label row (textarea: below the field) or inside the control box |
+| `size` | `'md' \| 'sm'` | `'md'` | Control height 32 px / 28 px (`.dd-control-sm`) |
+| `layout` | `'stacked' \| 'inline'` | `'stacked'` | `inline` (`.dd-field-inline`): label column (label, help, error) left, control right |
 
 ### **Standard Output Events (All Components)**
 
@@ -555,15 +563,22 @@ These properties work consistently across all input components:
 
 **Important:** The `changed` event only fires when validation passes. For invalid input, the event is not emitted, but the model field is still updated (allowing real-time validation feedback).
 
-### **Responsive Design Defaults**
+### **Form Field Skeleton Defaults**
 
-All components use Bootstrap responsive classes by default:
+The fields render the design's form field skeleton by default (no Bootstrap grid columns):
 
-- **Labels**: `col-12 col-md-3` (full width on mobile, 1/4 width on desktop)
-- **Inputs**: `col-12 col-md-9` (full width on mobile, 3/4 width on desktop)
-- **Wrapper**: `d-flex flex-wrap` (flexible layout that wraps on small screens)
+- **Wrapper**: `dd-field` - flex column: label row, control, help text, error message (4 px gap)
+- **Label**: `form-label` - above the control, 12 px / 600, no trailing colon; a required field gets an
+  `aria-hidden` asterisk (`.dd-required`) and `aria-required="true"` on the control
+- **Input block**: `dd-field-control` - holds the bordered `.dd-control` box (prepend, borderless input, append)
+- **Help / error**: `.form-text` and `.invalid-feedback.d-flex` with an icon; their ids are in `aria-describedby`
+  only while they are shown
+- **Inline layout**: `layout="inline"` adds `.dd-field-inline` (`flex-direction: row; justify-content:
+  space-between; align-items: flex-start`); the label row, the help and the error stand in a `.dd-field-label-col`
+  column on the left, the control on the right
 
-This provides mobile-first design without additional configuration.
+The styles use the `--dcms-*` design tokens with Bootstrap 5.3 fallbacks and no fixed colours. The old
+`wrapperClass` / `labelClass` / `inputBlockClass` values can still be passed to override the defaults.
 
 ## Components
 
@@ -619,7 +634,7 @@ This provides mobile-first design without additional configuration.
 <!-- ✓ Validation from user.validationRules.name -->
 <!-- ✓ Character counter (47/50) -->
 <!-- ✓ Error display when validation fails -->
-<!-- ✓ Responsive Bootstrap layout -->
+<!-- ✓ Form field skeleton: label above, help and error below -->
 <!-- ✓ Consistent styling across app -->
 <!-- ✓ Two-way binding with validation -->
 ```
@@ -648,11 +663,17 @@ This provides mobile-first design without additional configuration.
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `inputClass` | `string` | `'form-control'` | CSS classes for the input element |
-| `labelClass` | `string` | `'col-12 col-md-3 px-0 col-form-label'` | CSS classes for label element |
-| `inputBlockClass` | `string` | `'col-12 d-flex px-0'` | CSS classes for input container |
-| `inputBlockExtraClass` | `string` | `'col-md-9'` | Additional CSS classes when label is shown |
-| `viewOnlyClass` | `string` | `'form-control border-0 bg-light'` | CSS classes for view-only mode |
-| `wrapperClass` | `string` | `'d-flex flex-wrap'` | CSS classes for outer wrapper |
+| `labelClass` | `string` | `'form-label'` | CSS classes for label element |
+| `inputBlockClass` | `string` | `'dd-field-control'` | CSS classes for input container |
+| `inputBlockExtraClass` | `string` | `''` | Deprecated, does nothing |
+| `viewOnlyClass` | `string` | `'form-control border-0 bg-body-tertiary'` | CSS classes for view-only mode |
+| `wrapperClass` | `string` | `'dd-field'` | CSS classes for outer wrapper |
+| `helpText` | `string` | `''` | Help text under the control (falls back to `model.fields[field].help`) |
+| `errorText` | `string` | `''` | Error message, overrides `model.getFieldErrorMessage(field)` |
+| `errorSuggestion` | `string` | `''` | Second sentence of the error message |
+| `counterPlacement` | `'label' \| 'control'` | `'label'` | Counter (`N / M`) in the label row or inside the control box |
+| `size` | `'md' \| 'sm'` | `'md'` | Control height 32 px / 28 px |
+| `layout` | `'stacked' \| 'inline'` | `'stacked'` | `inline`: label column left, control right |
 
 #### Output Events
 
@@ -899,15 +920,19 @@ validationRules = {
 - `disabled: boolean` - Disable input (default: false)
 - `type: string` - Input type (default: 'text')
 - `inputClass: string` - Input CSS class (default: 'form-control')
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
+- `labelClass: string` - Label CSS class (default: 'form-label')
+- `inputBlockClass: string` - Input block CSS class (default: 'dd-field-control')
+- `inputBlockExtraClass: string` - Deprecated, does nothing (default: '')
 - `showLabel: boolean` - Show label (default: true)
 - `autoFocus: boolean` - Auto focus on load (default: false)
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
+- `wrapperClass: string` - Wrapper CSS class (default: 'dd-field')
 - `append: string` - Text to append after input
 - `prepend: string` - Text to prepend before input
 - `labelText: string` - Override label text
+- `helpText`, `errorText`, `errorSuggestion: string` - Help and error text (default: '')
+- `counterPlacement: 'label' | 'control'` - Accepted for the common API, no counter here (default: 'label')
+- `size: 'md' | 'sm'` - Control height (default: 'md')
+- `layout: 'stacked' | 'inline'` - `inline`: label column left, control right (default: 'stacked')
 
 #### Outputs
 - `changed: EventEmitter<BaseModelInterface & FieldsInterface>` - Emitted when color changes
@@ -1039,13 +1064,17 @@ validationRules = {
 - `inputClass: string` - Input CSS class (default: 'form-control')
 - `disabled: boolean` - Disable textarea (default: false)
 - `isViewOnly: boolean` - Read-only mode (default: false)
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
-- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-light')
+- `labelClass: string` - Label CSS class (default: 'form-label')
+- `inputBlockClass: string` - Input block CSS class (default: 'dd-field-control')
+- `inputBlockExtraClass: string` - Deprecated, does nothing (default: '')
+- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-body-tertiary')
 - `showLabel: boolean` - Show label (default: true)
 - `autoFocus: boolean` - Auto focus on load (default: false)
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
+- `wrapperClass: string` - Wrapper CSS class (default: 'dd-field')
+- `helpText`, `errorText`, `errorSuggestion: string` - Help and error text (default: '')
+- `counterPlacement: 'label' | 'control'` - `label`: the counter stays below the field on the right; `control`: inside the control box (default: 'label')
+- `size: 'md' | 'sm'` - Control height (default: 'md')
+- `layout: 'stacked' | 'inline'` - `inline`: label column left, control right (default: 'stacked')
 - `rows: string` - Number of rows (default: '5')
 - `enableCharacterCounter: boolean` - Enable character counting (default: false)
 - `enableWordCounter: boolean` - Enable word counting (default: false)
@@ -1156,7 +1185,7 @@ validationRules = {
 | `disabledAppearance` | `boolean` | `false` | Shows disabled styling without actually disabling |
 | `disableShowSelectedItems` | `boolean` | `false` | Hides selected items display in multiple mode |
 | `selectedElementsBlockClass` | `string` | `'col-12 d-flex flex-wrap px-0'` | CSS for selected items container |
-| `selectedElementsBlockExtraClass` | `string` | `'col-md-9 d-flex flex-wrap'` | Additional CSS for selected items |
+| `selectedElementsBlockExtraClass` | `string` | `'d-flex flex-wrap'` | Additional CSS for selected items (when the label is shown) |
 
 #### Deprecated Properties (Use `mode` instead)
 
@@ -2679,13 +2708,13 @@ Note: `ComponentRendererService` (`lib/services/select/component-renderer.servic
 
 ## Select Sub-Components
 
-`dd-select` renders one of the sub-components according to `mode: SelectType`. They can also be used directly. Shared inputs (all four select components): `wrapperClass='d-flex flex-wrap'`, `inputBlockClass='col-12 d-flex px-0'`, `inputBlockExtraClass='col-md-9'`, `labelClass='col-12 col-md-3 px-0 col-form-label'`, `showLabel=true`, `labelText=''`, `prepend=''`, `append=''`, `isRequired=false`, `disabled=false`, `disabledAppearance=false`, `addEmptyOption=true`, `model`, `field='id'`, `items: Array<unknown>=[]`, `text='name'`, `valueField='id'`. Shared outputs: `selected: EventEmitter<unknown>`, `selectModel: EventEmitter<unknown>`.
+`dd-select` renders one of the sub-components according to `mode: SelectType`. They can also be used directly. Shared inputs (all four select components): `wrapperClass='dd-field'`, `inputBlockClass='dd-field-control'`, `inputBlockExtraClass=''` (deprecated, does nothing), `labelClass='form-label'`, `helpText=''`, `errorText=''`, `errorSuggestion=''`, `counterPlacement='label'` (no counter in a select), `size='md'`, `layout='stacked'`, `chevronIcon=faChevronDown`, `showLabel=true`, `labelText=''`, `prepend=''`, `append=''`, `isRequired=false`, `disabled=false`, `disabledAppearance=false`, `addEmptyOption=true`, `model`, `field='id'`, `items: Array<unknown>=[]`, `text='name'`, `valueField='id'`. Shared outputs: `selected: EventEmitter<unknown>`, `selectModel: EventEmitter<unknown>`.
 
 | Component | Extra inputs | Extra outputs/methods | `unselectedText` default |
 |-----------|--------------|-----------------------|--------------------------|
 | `DdataSimpleSelectComponent` | - | `selectItem(): void` | `'Válassz'` |
 | `DdataAutocompleteSelectComponent` | - | `onInputFocus()`, `onInput(event)`, `onKeydown(event: KeyboardEvent)` (arrow/enter navigation), `selectItem(item, index?)`, `getOptionId(index)`, `getActiveDescendant()`; closes on outside click (`onClickOutside`) | `'Válassz vagy írj...'` |
-| `DdataMultipleSelectComponent` | `mode: SelectType='multiple'`, `disableShowSelectedItems=false`, `showIcon=false`, `selectedElementsBlockClass`, `selectedElementsBlockExtraClass`, `dialogSettings: DialogContentWithOptionsInterface` | `showModal()`, `hideModal()`, `deleteFromMultipleSelectedList(item)`, `getObjectFieldName()` | `'Válassz'` |
+| `DdataMultipleSelectComponent` | `mode: SelectType='multiple'`, `disableShowSelectedItems=false`, `showIcon=false`, `selectedElementsBlockClass`, `selectedElementsBlockExtraClass`, `dialogSettings: DialogContentWithOptionsInterface` | `showModal()`, `hideModal()`, `onTriggerKeydown(event)` (Enter/Space open the dialog), `deleteFromMultipleSelectedList(item)`, `getObjectFieldName()`; the `div[role=combobox]` trigger is focusable and named by the label through `aria-labelledby` (`aria-label` when `showLabel=false`) | `'Válassz'` |
 | `DdataMultipleSelectDialogComponent` | `settings`, `method: 'create-edit' \| 'list'='list'`, `mode`, `model`, `field`, `text`, `valueField`, `items`, `modalTitle='Dialog'` | output `selectionFinished`; `hideModal()` | - |
 
 ```html

@@ -1,17 +1,13 @@
 <!-- eslint-disable @angular-eslint/template/cyclomatic-complexity -->
 <div [class]="wrapperClass" [class.dd-field-inline]="layout === 'inline'">
-  @if (showLabel) {
-    <div class="dd-field-label-row">
-      <label [class]="labelClass" [for]="inputId"
-        >{{ _label }}
-        @if (_isRequired) {
-          <span class="dd-required" aria-hidden="true"> *</span>
-        }
-      </label>
-      @if (counterInLabel) {
-        <ng-container *ngTemplateOutlet="counters"></ng-container>
-      }
+  @if (layout === 'inline') {
+    <!-- label column: label, help and error on the left, the control on the right -->
+    <div class="dd-field-label-col">
+      <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+      <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
     </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
   }
   <div [class]="inputBlockClass" class="dd-field-block">
     @if (!isViewOnly) {
@@ -60,19 +56,8 @@
       }
     }
   </div>
-  @if (helpMessage !== '') {
-    <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
-  }
-  @if (showError) {
-    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
-      <fa-icon [icon]="icon.warning" aria-hidden="true"></fa-icon>
-      <span>{{ errorMessage }}</span>
-    </div>
-  }
-  @if (isWordLimitExceeded && wordCounterWarningMessage !== '') {
-    <div class="dd-field-warning alert alert-warning py-1 mt-1 mb-0">
-      {{ wordCounterWarningMessage }}
-    </div>
+  @if (layout !== 'inline') {
+    <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
   }
 </div>
 
@@ -93,5 +78,38 @@
       [maxLength]="maxWords"
       (maxLengthReached)="setWordCounterWarning($event)"
     ></dd-word-counter>
+  }
+</ng-template>
+
+<ng-template #fieldLabel>
+  @if (showLabel) {
+    <div class="dd-field-label-row">
+      <label [class]="labelClass" [for]="inputId"
+        >{{ _label }}
+        @if (_isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+      @if (counterInLabel) {
+        <ng-container *ngTemplateOutlet="counters"></ng-container>
+      }
+    </div>
+  }
+</ng-template>
+
+<ng-template #fieldMessages>
+  @if (helpMessage !== '') {
+    <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
+  }
+  @if (showError) {
+    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
+      <fa-icon [icon]="icon.warning" aria-hidden="true"></fa-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+  @if (isWordLimitExceeded && wordCounterWarningMessage !== '') {
+    <div class="dd-field-warning alert alert-warning py-1 mt-1 mb-0">
+      {{ wordCounterWarningMessage }}
+    </div>
   }
 </ng-template>

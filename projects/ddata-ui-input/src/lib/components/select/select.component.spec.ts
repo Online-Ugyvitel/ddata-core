@@ -127,6 +127,7 @@ describe('DdataSelectComponent', () => {
       expect(component.text).toBe('name');
       expect(component.valueField).toBe('id');
       expect(component.unselectedText).toBe('Válassz');
+      expect(component.selectedElementsBlockExtraClass).toBe('d-flex flex-wrap');
     });
 
     it('should initialize with default mode as simple', () => {

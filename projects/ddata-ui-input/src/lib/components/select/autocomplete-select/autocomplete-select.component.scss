@@ -19,14 +19,14 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  color: var(--bs-body-color, #212529);
-  background: var(--bs-body-bg, #fff);
-  border: 1px solid var(--bs-border-color, #ccc);
+  color: var(--bs-body-color, CanvasText);
+  background: var(--bs-body-bg, Canvas);
+  border: 1px solid var(--bs-border-color, GrayText);
   border-top: none;
   border-radius: 0 0 4px 4px;
   max-height: 200px;
   overflow-y: auto;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--dcms-elevation, var(--bs-box-shadow));
 }
 
 .autocomplete-option {
@@ -35,7 +35,7 @@
   transition: background-color 0.2s ease;
 
   &:hover {
-    background-color: var(--bs-secondary-bg, #e9ecef);
+    background-color: var(--bs-secondary-bg, ButtonFace);
   }
 
   &.selected {
@@ -43,7 +43,7 @@
   }
 
   &.no-results {
-    color: var(--bs-body-color, #212529);
+    color: var(--bs-body-color, CanvasText);
     cursor: default;
     font-style: italic;
 

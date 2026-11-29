@@ -25,9 +25,9 @@
 }
 
 .autocomplete-list {
-  color: var(--bs-body-color, #212529);
-  background: var(--bs-body-bg, #fff);
-  border: 1px solid var(--bs-border-color, #dee2e6);
+  color: var(--bs-body-color, CanvasText);
+  background: var(--bs-body-bg, Canvas);
+  border: 1px solid var(--bs-border-color, GrayText);
   border-radius: 0.25rem;
   max-height: 15rem;
   overflow-y: auto;
@@ -38,7 +38,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--bs-secondary-bg, #e9ecef);
+    background: var(--bs-secondary-bg, ButtonFace);
   }
 
   &.active {

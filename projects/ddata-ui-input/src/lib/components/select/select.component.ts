@@ -231,7 +231,7 @@ export class DdataSelectComponent {
   @Input() disableShowSelectedItems = false;
   @Input() showIcon = false;
   @Input() selectedElementsBlockClass = 'col-12 d-flex flex-wrap px-0';
-  @Input() selectedElementsBlockExtraClass = 'col-md-9 d-flex flex-wrap';
+  @Input() selectedElementsBlockExtraClass = 'd-flex flex-wrap';
 
   @Output() readonly selected: EventEmitter<any> = new EventEmitter();
   @Output() readonly selectModel: EventEmitter<any> = new EventEmitter();
