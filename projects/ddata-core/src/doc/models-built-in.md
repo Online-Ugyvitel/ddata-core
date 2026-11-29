@@ -30,12 +30,15 @@ The `InitialData` model helps you to initialize your application when a user log
 
 With `Notification` model you can handle nice notifications in your application.
 
-| Field       | Type   |
-|-------------|--------|
-| text        | string |
-| title       | string |
-| type        | string |
-| createdTime | Date   |
+| Field        | Type                                     |
+|--------------|------------------------------------------|
+| id           | number (unique, increasing)              |
+| text         | string                                   |
+| title        | string                                   |
+| type         | string                                   |
+| createdTime  | Date                                     |
+| action       | `{ label: string; handler: () => void }` (optional) |
+| autoDeleteMs | number \| null (optional, the effective delay) |
 
 ## Paginate model
 

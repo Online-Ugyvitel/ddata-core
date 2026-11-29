@@ -34,7 +34,7 @@ describe('NotificationService', () => {
   });
 
   describe('add()', () => {
-    it('should add a notification with the given data', async () => {
+    it('should add a notification with the given data', () => {
       service.add('Title', 'Text', success);
 
       expect(emissions.length).toBe(1);
@@ -44,10 +44,9 @@ describe('NotificationService', () => {
       expect(lastEmission()[0].text).toBe('Text');
       expect(lastEmission()[0].type).toBe(success);
       expect(lastEmission()[0].createdTime).toBeInstanceOf(Date);
-      await vi.advanceTimersByTimeAsync(7000);
     });
 
-    it('should keep the order of multiple notifications', async () => {
+    it('should keep the order of multiple notifications', () => {
       service.add('Title 1', 'Text 1', success);
       service.add('Title 2', 'Text 2', warning);
 
@@ -56,32 +55,40 @@ describe('NotificationService', () => {
         'Title 1',
         'Title 2'
       ]);
-      await vi.advanceTimersByTimeAsync(7000);
     });
 
-    it('should remove the notification automatically after 7 seconds', async () => {
-      service.add('Title', 'Text', success);
+    it('should not delete the notification automatically by default', async () => {
+      const notification = service.add('Siker', 'Mentve', success);
 
-      await vi.advanceTimersByTimeAsync(6999);
+      expect(notification.autoDeleteMs).toBeNull();
+      await vi.advanceTimersByTimeAsync(60000);
+
+      expect(lastEmission()).toEqual([notification]);
+      expect(emissions.length).toBe(1);
+    });
+
+    it('should delete after the per-notification delay', async () => {
+      const notification = service.add('Title', 'Text', success, { autoDeleteMs: 2000 });
+
+      expect(notification.autoDeleteMs).toBe(2000);
+      await vi.advanceTimersByTimeAsync(1999);
 
       expect(lastEmission().length).toBe(1);
-
       await vi.advanceTimersByTimeAsync(1);
 
       expect(lastEmission().length).toBe(0);
     });
 
-    it('should not remove another notification when one was already deleted manually', async () => {
-      service.add('First', 'Text', success);
-      service.add('Second', 'Text', success);
-      service.delete(0);
+    for (const autoDeleteMs of [null, 0, -1]) {
+      it(`should keep the notification with the option autoDeleteMs ${autoDeleteMs}`, async () => {
+        const notification = service.add('Title', 'Text', success, { autoDeleteMs });
 
-      await vi.advanceTimersByTimeAsync(7000);
+        expect(notification.autoDeleteMs).toBeNull();
+        await vi.advanceTimersByTimeAsync(60000);
 
-      // the first timeout must not delete anything, the second removes the remaining notification
-      expect(lastEmission().length).toBe(0);
-      expect(emissions.map((emission) => emission.length)).toEqual([1, 2, 1, 0]);
-    });
+        expect(lastEmission()).toEqual([notification]);
+      });
+    }
   });
 
   describe('delete()', () => {
@@ -92,7 +99,7 @@ describe('NotificationService', () => {
       emissions.length = 0;
     };
 
-    it('should delete the notification at the given index and emit the rest', async () => {
+    it('should delete the notification at the given index and emit the rest', () => {
       addThree();
 
       service.delete(1);
@@ -101,17 +108,15 @@ describe('NotificationService', () => {
         'Title 1',
         'Title 3'
       ]);
-      await vi.advanceTimersByTimeAsync(7000);
     });
 
-    it('should ignore invalid indexes', async () => {
+    it('should ignore invalid indexes', () => {
       addThree();
 
       service.delete(-1);
       service.delete(10);
 
       expect(emissions.length).toBe(0);
-      await vi.advanceTimersByTimeAsync(7000);
     });
   });
 
@@ -140,25 +145,32 @@ describe('NotificationService', () => {
       expect(emissions.length).toBe(count);
     });
 
-    it('should cancel the timer of a removed notification', async () => {
-      const first = service.add('First', 'Text', success);
+    it('should not let the timer of a manually removed notification delete another one', async () => {
+      const first = service.add('First', 'Text', success, { autoDeleteMs: 5000 });
+      const second = service.add('Second', 'Text', success, { autoDeleteMs: 8000 });
 
       service.remove(first);
-      await vi.advanceTimersByTimeAsync(3000);
-      const second = service.add('Second', 'Text', success);
+      await vi.advanceTimersByTimeAsync(5000);
 
-      await vi.advanceTimersByTimeAsync(4000);
-
-      // the cancelled 7 s timer of the first one must not touch the second one
       expect(lastEmission()).toEqual([second]);
       await vi.advanceTimersByTimeAsync(3000);
 
       expect(lastEmission()).toEqual([]);
     });
+
+    it('should not let the timer of a notification deleted by index delete another one', async () => {
+      service.add('First', 'Text', success, { autoDeleteMs: 5000 });
+      const second = service.add('Second', 'Text', success);
+
+      service.delete(0);
+      await vi.advanceTimersByTimeAsync(60000);
+
+      expect(lastEmission()).toEqual([second]);
+    });
   });
 
   describe('added()', () => {
-    it('should emit every notification exactly once', () => {
+    it('should emit exactly five events after five add() calls', () => {
       const added: Array<NotificationInterface> = [];
 
       service.added().subscribe((notification: NotificationInterface) => added.push(notification));
@@ -169,6 +181,7 @@ describe('NotificationService', () => {
 
       service.delete(0);
 
+      expect(added.length).toBe(5);
       expect(added.map((notification) => notification.title)).toEqual([
         'Title 1',
         'Title 2',
@@ -176,6 +189,7 @@ describe('NotificationService', () => {
         'Title 4',
         'Title 5'
       ]);
+      // watch() emits the cumulated list after every add and delete
       expect(emissions.length).toBe(6);
     });
 
@@ -191,7 +205,7 @@ describe('NotificationService', () => {
     });
   });
 
-  describe('options', () => {
+  describe('action', () => {
     it('should carry the action without running its handler', () => {
       const handler = vi.fn();
       const notification = service.add('Törölve', 'A bejegyzés törölve.', success, {
@@ -206,40 +220,13 @@ describe('NotificationService', () => {
     it('should not set an action when none is given', () => {
       expect(service.add('Title', 'Text', success).action).toBeUndefined();
     });
-
-    it('should use the per-notification delay instead of the default', async () => {
-      const notification = service.add('Title', 'Text', success, { autoDeleteMs: 2000 });
-
-      expect(notification.autoDeleteMs).toBe(2000);
-      await vi.advanceTimersByTimeAsync(1999);
-
-      expect(lastEmission().length).toBe(1);
-      await vi.advanceTimersByTimeAsync(1);
-
-      expect(lastEmission().length).toBe(0);
-    });
-
-    for (const autoDeleteMs of [null, 0, -1]) {
-      it(`should keep the notification with autoDeleteMs ${autoDeleteMs}`, async () => {
-        const notification = service.add('Title', 'Text', success, { autoDeleteMs });
-
-        expect(notification.autoDeleteMs).toBeNull();
-        await vi.advanceTimersByTimeAsync(60000);
-
-        expect(lastEmission()).toEqual([notification]);
-      });
-    }
-
-    it('should report the default delay on the notification', () => {
-      expect(service.add('Title', 'Text', success).autoDeleteMs).toBe(7000);
-    });
   });
 
   describe('showValidationError()', () => {
     const modelWith = (fields: Array<string>): BaseModelInterface<any> =>
       ({ getValidatedErrorFields: () => fields }) as unknown as BaseModelInterface<any>;
 
-    it('should add a danger notification that lists the invalid fields', async () => {
+    it('should add a danger notification that lists the invalid fields', () => {
       service.showValidationError(modelWith(['Field 1', 'Field 2', 'Field 3']));
 
       expect(lastEmission().length).toBe(1);
@@ -248,10 +235,9 @@ describe('NotificationService', () => {
       expect(lastEmission()[0].text).toBe(
         'A következő mezők rosszul lettek kitöltve:<br>Field 1, Field 2, Field 3'
       );
-      await vi.advanceTimersByTimeAsync(7000);
     });
 
-    it('should handle an empty and a single field list', async () => {
+    it('should handle an empty and a single field list', () => {
       service.showValidationError(modelWith([]));
       service.showValidationError(modelWith(['Single Field']));
 
@@ -259,7 +245,6 @@ describe('NotificationService', () => {
       expect(lastEmission()[1].text).toBe(
         'A következő mezők rosszul lettek kitöltve:<br>Single Field'
       );
-      await vi.advanceTimersByTimeAsync(7000);
     });
   });
 });
@@ -289,10 +274,17 @@ describe('NotificationService configuration', () => {
     return watched(TestBed.inject(NotificationService));
   };
 
-  it('should delete after the configured delay', async () => {
-    const service = serviceWith({ autoDeleteMs: 5000 });
+  it('should give { autoDeleteMs: null } from the root token factory', () => {
+    TestBed.configureTestingModule({});
 
-    service.add('Title', 'Text', success);
+    expect(TestBed.inject(NOTIFICATION_CONFIG)).toEqual({ autoDeleteMs: null });
+  });
+
+  it('should delete after 5 seconds with the configuration { autoDeleteMs: 5000 }', async () => {
+    const service = serviceWith({ autoDeleteMs: 5000 });
+    const notification = service.add('Title', 'Text', success);
+
+    expect(notification.autoDeleteMs).toBe(5000);
     await vi.advanceTimersByTimeAsync(4999);
 
     expect(current.length).toBe(1);
@@ -301,15 +293,29 @@ describe('NotificationService configuration', () => {
     expect(current.length).toBe(0);
   });
 
-  it('should let the option override the configured delay', async () => {
+  it('should let options.autoDeleteMs 1000 override the configured 5000', async () => {
     const service = serviceWith({ autoDeleteMs: 5000 });
     const notification = service.add('Title', 'Text', success, { autoDeleteMs: 1000 });
 
     expect(notification.autoDeleteMs).toBe(1000);
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(999);
+
+    expect(current.length).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(current.length).toBe(0);
   });
+
+  for (const autoDeleteMs of [null, 0]) {
+    it(`should let the option autoDeleteMs ${autoDeleteMs} disable the configured deletion`, async () => {
+      const service = serviceWith({ autoDeleteMs: 5000 });
+      const notification = service.add('Title', 'Text', success, { autoDeleteMs });
+
+      await vi.advanceTimersByTimeAsync(60000);
+
+      expect(current).toEqual([notification]);
+    });
+  }
 
   it('should let the option enable deletion when the configuration disables it', async () => {
     const service = serviceWith({ autoDeleteMs: null });
@@ -338,19 +344,43 @@ describe('NotificationService configuration', () => {
     });
   }
 
-  it('should work without the injection token, with the 7 second default', async () => {
-    watched(new NotificationService()).add('Title', 'Text', success);
-    await vi.advanceTimersByTimeAsync(6999);
+  it('should not let the timer of a manually removed notification delete another one', async () => {
+    const service = serviceWith({ autoDeleteMs: 5000 });
+    const first = service.add('First', 'Text', success);
 
-    expect(current.length).toBe(1);
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    const second = service.add('Second', 'Text', success);
 
-    expect(current.length).toBe(0);
+    service.remove(first);
+    await vi.advanceTimersByTimeAsync(3000);
+
+    // the cancelled timer of the first one must not touch the second one
+    expect(current).toEqual([second]);
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(current).toEqual([]);
   });
 
-  it('should provide the 7 second default from the root token factory', () => {
-    TestBed.configureTestingModule({});
+  it('should never delete without the injection token and not throw', async () => {
+    let service: NotificationService;
 
-    expect(TestBed.inject(NOTIFICATION_CONFIG)).toEqual({ autoDeleteMs: 7000 });
+    expect(() => {
+      service = watched(new NotificationService());
+    }).not.toThrow();
+    const notification = service.add('Title', 'Text', success);
+
+    expect(notification.autoDeleteMs).toBeNull();
+    await vi.advanceTimersByTimeAsync(60000);
+
+    expect(current).toEqual([notification]);
+  });
+
+  it('should still honour the per-notification delay without the injection token', async () => {
+    const service = watched(new NotificationService());
+
+    service.add('Title', 'Text', success, { autoDeleteMs: 2000 });
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(current).toEqual([]);
   });
 });

@@ -5,11 +5,7 @@ import { NotificationType } from '../../models/base/base-data.type';
 import { BaseModelInterface } from '../../models/base/base-model.model';
 import { NotificationInterface } from '../../models/notification/notification.interface';
 import { Notification } from '../../models/notification/notification.model';
-import {
-  DEFAULT_NOTIFICATION_AUTO_DELETE_MS,
-  NOTIFICATION_CONFIG,
-  NotificationConfigInterface
-} from './notification-config.token';
+import { NOTIFICATION_CONFIG, NotificationConfigInterface } from './notification-config.token';
 import { NotificationOptionsInterface } from './notification-options.interface';
 import { NotificationServiceInterface } from './notification-service.interface';
 
@@ -32,8 +28,9 @@ export class NotificationService implements NotificationServiceInterface {
   ) {}
 
   /**
-   * Adds a notification. It is deleted automatically after `options.autoDeleteMs`, otherwise after the
-   * `NOTIFICATION_CONFIG` delay (7000 ms without configuration); `null` or `0` keeps it until it is removed.
+   * Adds a notification. It is deleted automatically (by identity) after `options.autoDeleteMs` or, when the option
+   * is not given, after the `NOTIFICATION_CONFIG` delay. Without a configuration, or with `null` / `0`, it is never
+   * deleted automatically and stays until `remove()` or `delete()`.
    */
   add(
     title: string,
@@ -109,10 +106,11 @@ export class NotificationService implements NotificationServiceInterface {
   }
 
   /**
-   * The effective delay: the option, then the configuration, then the default; `null` when disabled.
+   * The effective delay: the option, otherwise the configuration; `null` (no automatic deletion) unless that is a
+   * positive number.
    */
   private autoDeleteMs(options: NotificationOptionsInterface): number | null {
-    const configured = this.config ? this.config.autoDeleteMs : DEFAULT_NOTIFICATION_AUTO_DELETE_MS;
+    const configured = this.config ? this.config.autoDeleteMs : null;
     const delay = options.autoDeleteMs !== undefined ? options.autoDeleteMs : configured;
 
     return typeof delay === 'number' && delay > 0 ? delay : null;

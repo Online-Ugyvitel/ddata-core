@@ -7,10 +7,9 @@ export interface NotificationActionInterface {
 
 export interface NotificationInterface {
   /**
-   * Unique, increasing identifier, always set by `Notification`; optional so that existing object literals of
-   * this interface stay valid.
+   * Unique, increasing identifier, set by `Notification`.
    */
-  id?: number;
+  id: number;
   text: string;
   title: string;
   type: NotificationType;

@@ -1245,7 +1245,7 @@ export class MyService {
 
   offerUndo(post: Post) {
     this.notifications.add('Törölve', 'A bejegyzés törölve.', 'success' as NotificationType, {
-      autoDeleteMs: null,
+      autoDeleteMs: 10000,
       action: { label: 'Visszavonás', handler: () => this.restore(post) }
     });
   }
@@ -1254,9 +1254,11 @@ export class MyService {
 
 **Notification Types:** `success`, `info`, `warning`, `danger`
 
-**Automatic deletion:** a notification is deleted after 7000 ms by default. The delay is set application-wide
-with `{ provide: NOTIFICATION_CONFIG, useValue: { autoDeleteMs: 5000 } }` and per notification with the
-`autoDeleteMs` option (the option wins); `null` or `0` keeps the notification until `remove()` or `delete()`.
+**Automatic deletion:** off by default — a notification stays until `remove()` or `delete()` (the root
+`NOTIFICATION_CONFIG` factory gives `{ autoDeleteMs: null }`, and `new NotificationService()` without the token never
+deletes either). Enable it application-wide with `{ provide: NOTIFICATION_CONFIG, useValue: { autoDeleteMs: 5000 } }`
+or per notification with the `autoDeleteMs` option (the option wins over the configuration); `null` or `0` disables it.
+The timer deletes the notification by identity, so a manually removed one never makes it delete another.
 Each notification has a unique `id` and its effective `autoDeleteMs`; the service never runs the action handler.
 
 ### Spinner Service
