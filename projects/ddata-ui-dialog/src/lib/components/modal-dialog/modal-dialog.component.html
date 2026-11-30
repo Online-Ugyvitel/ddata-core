@@ -42,6 +42,8 @@
         </div>
 
         <div class="modal-body">
+          <!-- content slot: markup projected with the dialogContent attribute -->
+          <ng-content select="[dialogContent]"></ng-content>
           <ng-template #dialogHost></ng-template>
         </div>
 

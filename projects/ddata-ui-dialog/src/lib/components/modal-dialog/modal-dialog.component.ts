@@ -43,7 +43,20 @@ let nextModalDialogId = 0;
 export class DdataUiModalDialogComponent implements OnDestroy {
   @Input() title = '';
   @Input() model: BaseModelWithoutTypeDefinitionInterface = new BaseModel();
-  @Input() dialogContent: DialogContentItem = new DialogContentItem(DdataUiNoDataComponent, {});
+  /**
+   * The component rendered into the dialog body. Without an explicit binding the dialog shows the
+   * markup projected with the `dialogContent` attribute, or the "no data" placeholder when nothing
+   * is projected either.
+   */
+  @Input() set dialogContent(value: DialogContentItem) {
+    this._dialogContent = value;
+    this.isDialogContentBound = true;
+  }
+
+  get dialogContent(): DialogContentItem {
+    return this._dialogContent;
+  }
+
   @Input() overlayClickCloseDialog = true;
   @Input() closeButtonText = 'Bezárás';
   @Input() closeButtonClass = 'btn dd-btn-neutral close';
@@ -90,6 +103,11 @@ export class DdataUiModalDialogComponent implements OnDestroy {
   @ViewChild('dialogElement') dialogElement?: ElementRef<HTMLElement>;
 
   private readonly focusHandler = new DialogFocusHandler(inject(DOCUMENT));
+
+  private _dialogContent: DialogContentItem = new DialogContentItem(DdataUiNoDataComponent, {});
+
+  /** True once `dialogContent` was set from outside, so the default placeholder is not in use. */
+  private isDialogContentBound = false;
 
   isModalVisible = false;
   componentSubscription!: Subscription;
@@ -145,6 +163,11 @@ export class DdataUiModalDialogComponent implements OnDestroy {
     }
 
     this.dialogHost.clear();
+
+    // projected [dialogContent] markup replaces the default placeholder, not a bound component
+    if (!this.isDialogContentBound && this.hasProjectedContent()) {
+      return;
+    }
 
     this.componentRef = this.dialogHost.createComponent(this.dialogContent.component);
 
@@ -226,6 +249,17 @@ export class DdataUiModalDialogComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.focusHandler.close();
     this.componentSubscription?.unsubscribe();
+  }
+
+  /** True when the `.modal-body` holds projected nodes besides the (cleared) dialog host. */
+  private hasProjectedContent(): boolean {
+    const body = this.dialogElement?.nativeElement.querySelector('.modal-body');
+
+    return Array.from(body?.childNodes ?? []).some(
+      (node: ChildNode) =>
+        node.nodeType === Node.ELEMENT_NODE ||
+        (node.nodeType === Node.TEXT_NODE && !!node.textContent?.trim())
+    );
   }
 
   private initialFocusElement(): HTMLElement | undefined {
