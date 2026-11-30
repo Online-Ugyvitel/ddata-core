@@ -1327,3 +1327,159 @@ describe('DdataUiModalDialogComponent with a footer', () => {
     opener.remove();
   });
 });
+
+// Markup projected with the dialogContent attribute, as the consuming apps write their dialogs.
+@Component({
+  selector: 'dd-test-projection-host',
+  imports: [DdataUiDialogModule],
+  template: `<button type="button" class="opener">Open</button>
+    <dd-modal-dialog title="Projected" [showDialog]="show" (showDialogChange)="show = $event">
+      <div dialogContent>
+        <p class="projected-text">{{ text }}</p>
+        <input name="projected-first" />
+        <button type="button" class="projected-last">OK</button>
+      </div>
+    </dd-modal-dialog>`
+})
+class TestProjectionHostComponent {
+  show = false;
+  text = 'Projected text';
+}
+
+@Component({
+  selector: 'dd-test-bound-content-host',
+  imports: [DdataUiDialogModule],
+  template: `<dd-modal-dialog [dialogContent]="content" [showDialog]="show"></dd-modal-dialog>`
+})
+class TestBoundContentHostComponent {
+  content: DialogContentItem = new DialogContentItem(TestEditContentComponent, {
+    model: { name: 'Bound' }
+  });
+
+  show = false;
+}
+
+@Component({
+  selector: 'dd-test-empty-host',
+  imports: [DdataUiDialogModule],
+  template: `<dd-modal-dialog [showDialog]="show"></dd-modal-dialog>`
+})
+class TestEmptyHostComponent {
+  show = false;
+}
+
+describe('DdataUiModalDialogComponent content projection', () => {
+  const setup = <T>(type: new () => T) => {
+    TestBed.configureTestingModule({ imports: [type] });
+    const hostFixture = TestBed.createComponent(type);
+
+    hostFixture.detectChanges();
+    const element: HTMLElement = hostFixture.nativeElement;
+    const render = (changes: Partial<T> = {}): void => {
+      Object.assign(hostFixture.componentInstance, changes);
+      hostFixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      hostFixture.detectChanges();
+    };
+    const query = (selector: string): HTMLElement | null => element.querySelector(selector);
+    const keydown = (key: string, shiftKey = false): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        shiftKey,
+        bubbles: true,
+        cancelable: true
+      });
+
+      document.activeElement.dispatchEvent(event);
+      hostFixture.detectChanges();
+
+      return event;
+    };
+
+    return { hostFixture, render, query, keydown };
+  };
+
+  describe('with projected [dialogContent] markup', () => {
+    let t: ReturnType<typeof setup<TestProjectionHostComponent>>;
+
+    beforeEach(() => {
+      t = setup(TestProjectionHostComponent);
+    });
+
+    it('should render the projected content in .modal-body without the no-data placeholder', () => {
+      t.render({ show: true });
+
+      expect(t.query('.modal-body [dialogContent] .projected-text').textContent.trim()).toBe(
+        'Projected text'
+      );
+      expect(t.query('dd-no-data')).toBeNull();
+    });
+
+    it('should render the projected content again after close and reopen', () => {
+      t.render({ show: true });
+      t.render({ show: false });
+
+      expect(t.query('.modal')).toBeNull();
+
+      t.render({ show: true, text: 'Second open' });
+
+      expect(t.query('.modal-body [dialogContent] .projected-text').textContent.trim()).toBe(
+        'Second open'
+      );
+      expect(t.query('.modal-body input[name="projected-first"]')).not.toBeNull();
+      expect(t.query('dd-no-data')).toBeNull();
+    });
+
+    it('should focus the first projected input on every open', () => {
+      t.query('.opener').focus();
+      t.render({ show: true });
+
+      expect(document.activeElement.getAttribute('name')).toBe('projected-first');
+
+      t.render({ show: false });
+      t.render({ show: true });
+
+      expect(document.activeElement.getAttribute('name')).toBe('projected-first');
+    });
+
+    it('should trap Tab inside the dialog including the projected elements', () => {
+      t.render({ show: true });
+      t.query('.projected-last').focus();
+      const event = t.keydown('Tab');
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(t.query('.modal-header button'));
+    });
+
+    it('should close on Escape pressed inside the projected content', () => {
+      t.render({ show: true });
+      t.query('input[name="projected-first"]').focus();
+
+      t.keydown('Escape');
+
+      expect(t.query('.modal')).toBeNull();
+      expect(t.hostFixture.componentInstance.show).toBe(false);
+    });
+  });
+
+  it('should still render an explicitly bound DialogContentItem component', () => {
+    const t = setup(TestBoundContentHostComponent);
+
+    t.render({ show: true });
+
+    expect(t.query('.modal-body .edit-content').textContent.trim()).toBe('Bound');
+    expect(t.query('dd-no-data')).toBeNull();
+
+    t.render({ show: false });
+    t.render({ show: true });
+
+    expect(t.query('.modal-body .edit-content').textContent.trim()).toBe('Bound');
+  });
+
+  it('should render the no-data placeholder without projected content and bound component', () => {
+    const t = setup(TestEmptyHostComponent);
+
+    t.render({ show: true });
+
+    expect(t.query('.modal-body dd-no-data')).not.toBeNull();
+  });
+});
