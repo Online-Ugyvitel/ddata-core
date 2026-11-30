@@ -1,22 +1,36 @@
 <div class="modal-overlay" [class.active]="isModalVisible" (click)="clickOnOverlay()"></div>
 
-<div
-  *ngIf="isModalVisible"
-  class="modal"
-  tabindex="-1"
-  role="dialog"
-  aria-modal="true"
-  [attr.aria-labelledby]="titleId"
-  (click)="clickOnBackdrop($event)"
-  #dialogElement
->
-  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <div class="col-10">
-          <h5 class="modal-title" [id]="titleId">{{ title }}</h5>
-        </div>
-        <div class="col-2 text-end">
+@if (isModalVisible) {
+  <div
+    class="modal"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    (click)="clickOnBackdrop($event)"
+    #dialogElement
+  >
+    <div
+      class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
+      [ngClass]="'dd-modal-' + size"
+      role="document"
+    >
+      <div class="modal-content">
+        <div class="modal-header">
+          <div class="dd-modal-heading">
+            <!-- title icon: decorative, the title alone names the dialog -->
+            @if (titleIcon) {
+              <fa-icon class="dd-modal-title-icon" [icon]="titleIcon" aria-hidden="true"></fa-icon>
+            }
+
+            <div class="dd-modal-titles">
+              <h5 class="modal-title" [id]="titleId">{{ title }}</h5>
+              @if (subtitle) {
+                <p class="dd-modal-subtitle">{{ subtitle }}</p>
+              }
+            </div>
+          </div>
+
           <button
             type="button"
             [class]="closeButtonClass"
@@ -26,11 +40,14 @@
             <fa-icon [icon]="icon.close"></fa-icon>
           </button>
         </div>
-      </div>
 
-      <div class="modal-body">
-        <ng-template #dialogHost></ng-template>
+        <div class="modal-body">
+          <ng-template #dialogHost></ng-template>
+        </div>
+
+        <!-- footer slot: hidden by CSS while nothing is projected into it -->
+        <div class="modal-footer"><ng-content select="[ddModalFooter]"></ng-content></div>
       </div>
     </div>
   </div>
-</div>
+}

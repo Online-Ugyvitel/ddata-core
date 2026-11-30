@@ -1,0 +1,103 @@
+@if (picks.length > 0) {
+  <div class="dd-picker-chips" role="group" [attr.aria-label]="quickPicksLabel">
+    @for (pick of picks; track $index) {
+      <button
+        type="button"
+        class="dd-picker-chip"
+        [attr.aria-pressed]="pick === selectedPick"
+        (click)="pickQuick(pick)"
+      >
+        {{ pick.label }}
+      </button>
+    }
+  </div>
+}
+<dd-calendar-panel
+  [value]="draftEnd ?? draftStart"
+  [rangeStart]="draftStart"
+  [rangeEnd]="previewEnd"
+  [min]="min"
+  [max]="max"
+  [weekStart]="weekStart"
+  [autoFocus]="true"
+  (valueChange)="onDay($event)"
+  (hoverChange)="hover = $event"
+></dd-calendar-panel>
+<div class="dd-picker-fields">
+  <div class="dd-picker-field">
+    <label class="form-label" [for]="id + '_start'">{{ startLabel }}</label>
+    <div class="dd-control" [class.is-invalid]="invalid.start">
+      <input
+        class="dd-control-input form-control"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="ÉÉÉÉ-HH-NN"
+        [id]="id + '_start'"
+        [value]="startText"
+        [attr.aria-invalid]="invalid.start || null"
+        (input)="onText('start', $event)"
+        (keydown)="onFieldKeydown($event)"
+      />
+    </div>
+  </div>
+  <div class="dd-picker-field">
+    <label class="form-label" [for]="id + '_end'">{{ endLabel }}</label>
+    <div class="dd-control" [class.is-invalid]="invalid.end">
+      <input
+        class="dd-control-input form-control"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="ÉÉÉÉ-HH-NN"
+        [id]="id + '_end'"
+        [value]="endText"
+        [attr.aria-invalid]="invalid.end || null"
+        (input)="onText('end', $event)"
+        (keydown)="onFieldKeydown($event)"
+      />
+    </div>
+  </div>
+  @if (withTime) {
+    <div class="dd-picker-field">
+      <label class="form-label" [for]="id + '_start_time'">{{ startTimeLabel }}</label>
+      <div class="dd-control" [class.is-invalid]="invalid.startTime">
+        <input
+          class="dd-control-input form-control"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="ÓÓ:PP"
+          [id]="id + '_start_time'"
+          [value]="startTimeText"
+          [attr.aria-invalid]="invalid.startTime || null"
+          (input)="onText('startTime', $event)"
+          (keydown)="onFieldKeydown($event)"
+        />
+      </div>
+    </div>
+    <div class="dd-picker-field">
+      <label class="form-label" [for]="id + '_end_time'">{{ endTimeLabel }}</label>
+      <div class="dd-control" [class.is-invalid]="invalid.endTime">
+        <input
+          class="dd-control-input form-control"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="ÓÓ:PP"
+          [id]="id + '_end_time'"
+          [value]="endTimeText"
+          [attr.aria-invalid]="invalid.endTime || null"
+          (input)="onText('endTime', $event)"
+          (keydown)="onFieldKeydown($event)"
+        />
+      </div>
+    </div>
+  }
+</div>
+<div class="dd-picker-footer">
+  <button type="button" class="btn btn-sm dd-btn-neutral" (click)="clear()">
+    {{ clearLabel }}
+  </button>
+  <button type="button" class="btn btn-sm btn-primary" (click)="apply()">{{ applyLabel }}</button>
+</div>

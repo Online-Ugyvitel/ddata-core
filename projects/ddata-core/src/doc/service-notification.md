@@ -34,15 +34,12 @@ export class MyClass {
   notificationService: NotificationServiceInterface = AppModule.InjectorInstance.get(NotificationService);
 
   myMethod() {
-    // create notification instance
-    const notification: NotificationInterface = new Notification({
-      title: 'Huston!',
-      text: 'We have a problem!',
-      type: 'danger'
-    });
-
-    // add notification to queue
-    this.notificationService.add(notification);
+    // add a notification to the queue; it returns the created NotificationInterface
+    const notification: NotificationInterface = this.notificationService.add(
+      'Huston!',
+      'We have a problem!',
+      'danger'
+    );
   }
 }
 ```
@@ -54,7 +51,14 @@ export class MyClass {
 | `title` | `string` | | Title of the notification. |
 | `text`  | `string` | | Message body of the notification. |
 | `type`  | `NotificationType` | | Type of the message. For example: success, warning, info, danger. |
-| `seconds` | `number` | `5` | Seconds while the message will disappear. |
+| `options.autoDeleteMs` | `number \| null` | `NOTIFICATION_CONFIG.autoDeleteMs` (`null`) | Milliseconds after which the notification is deleted automatically; `null` or `0` keeps it until it is removed. |
+| `options.action` | `{ label: string; handler: () => void }` | | An optional action button; the displaying layer runs the handler, the service never does. |
+
+Notifications are **not** deleted automatically by default. Enable it application-wide:
+
+```typescript
+providers: [{ provide: NOTIFICATION_CONFIG, useValue: { autoDeleteMs: 5000 } }]
+```
 
 Type possible values (based on Bootstrap):
 
@@ -74,7 +78,25 @@ Type possible values (based on Bootstrap):
 You can add a new notifications to the service:
 
 ```typescript
-this.notificationService.add(new Notification({title: '...', text: '...', type: 'danger'}));
+this.notificationService.add('...', '...', 'danger', { autoDeleteMs: 2000 });
+```
+
+### `added()`
+
+Emits every added notification exactly once:
+
+```typescript
+this.notificationService.added().subscribe((notification: NotificationInterface) => {
+  // ...
+});
+```
+
+### `remove()`
+
+Deletes the given notification by identity:
+
+```typescript
+this.notificationService.remove(notification);
 ```
 
 ### `delete()`
@@ -85,13 +107,13 @@ You can delete a notification from the queue by index:
 this.notificationService.delete(5);
 ```
 
-### `watch()`
+### `watch()` (deprecated)
 
-You can watch the notifications:
+Emits the whole, cumulated list after every change; prefer `added()`:
 
 ```typescript
 this.notificationService.watch().pipe(
-  map((notification: NotificationInterface) => {
+  map((notifications: Array<NotificationInterface>) => {
     // ...
   })
 ).subscribe();

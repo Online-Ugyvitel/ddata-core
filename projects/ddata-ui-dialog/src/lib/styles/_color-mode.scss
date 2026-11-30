@@ -16,10 +16,10 @@
   --bs-btn-bg: var(--bs-tertiary-bg, #f8f9fa);
   --bs-btn-border-color: var(--bs-secondary-color, rgba(33, 37, 41, .75));
   --bs-btn-hover-color: var(--bs-emphasis-color, #000);
-  --bs-btn-hover-bg: var(--bs-secondary-bg, #e9ecef);
+  --bs-btn-hover-bg: var(--dcms-btn-neutral-hover-bg, var(--bs-secondary-bg, #e9ecef));
   --bs-btn-hover-border-color: var(--bs-emphasis-color, #000);
   --bs-btn-active-color: var(--bs-emphasis-color, #000);
-  --bs-btn-active-bg: var(--bs-secondary-bg, #e9ecef);
+  --bs-btn-active-bg: var(--dcms-btn-neutral-hover-bg, var(--bs-secondary-bg, #e9ecef));
   --bs-btn-active-border-color: var(--bs-emphasis-color, #000);
   --bs-btn-disabled-color: var(--bs-body-color, #212529);
   --bs-btn-disabled-bg: var(--bs-tertiary-bg, #f8f9fa);
@@ -28,4 +28,40 @@
   &:focus-visible {
     @include focus-ring;
   }
+}
+
+// The filled buttons of the dialog footer. The --dcms-* tokens of the application win; the
+// fallbacks pair the Bootstrap "text emphasis" and "subtle background" colours of the same hue,
+// which keep at least 7:1 text contrast in both colour modes (btn-danger / btn-primary do not).
+@mixin filled-button($fill, $on-fill) {
+  --bs-btn-color: #{$on-fill};
+  --bs-btn-bg: #{$fill};
+  --bs-btn-border-color: #{$fill};
+  --bs-btn-hover-color: #{$on-fill};
+  --bs-btn-hover-bg: #{$fill};
+  --bs-btn-hover-border-color: var(--bs-emphasis-color, #000);
+  --bs-btn-active-color: #{$on-fill};
+  --bs-btn-active-bg: #{$fill};
+  --bs-btn-active-border-color: var(--bs-emphasis-color, #000);
+  --bs-btn-disabled-color: #{$on-fill};
+  --bs-btn-disabled-bg: #{$fill};
+  --bs-btn-disabled-border-color: #{$fill};
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+@mixin danger-button {
+  @include filled-button(
+    var(--dcms-danger-fill, var(--bs-danger-text-emphasis, #58151c)),
+    var(--dcms-on-danger, var(--bs-danger-bg-subtle, #f8d7da))
+  );
+}
+
+@mixin primary-button {
+  @include filled-button(
+    var(--dcms-primary-fill, var(--bs-primary-text-emphasis, #052c65)),
+    var(--dcms-on-primary, var(--bs-primary-bg-subtle, #cfe2ff))
+  );
 }

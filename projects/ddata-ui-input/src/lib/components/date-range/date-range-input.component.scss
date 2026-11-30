@@ -1,0 +1,16 @@
+@use '../../styles/form-field';
+@use '../../styles/form-control';
+@use '../../styles/picker-panel';
+
+:host {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+// the field only opens the panel, the dates are typed in the panel
+.dd-control .dd-control-input {
+  cursor: pointer;
+}
+
+@include picker-panel.control-open;
+@include picker-panel.control-button;

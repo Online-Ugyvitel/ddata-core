@@ -69,7 +69,7 @@ beforeEach(async () => {
     declarations: [YourComponent],
     imports: [FormsModule], // Always include for ngModel components
     providers: [{ provide: InputHelperService, useValue: mockInputHelperService }],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA] // Add for components with custom elements (dd-tag, ngx-timepicker, etc.)
+    schemas: [CUSTOM_ELEMENTS_SCHEMA] // Add for components with custom elements (e.g. dd-tag)
   }).compileComponents();
 
   fixture = TestBed.createComponent(YourComponent);
@@ -94,7 +94,7 @@ beforeEach(async () => {
 | `input.component.spec.ts` | ✅ 6/6 | Basic InputHelperService mocking |
 | `autocomplete-select.component.spec.ts` | ✅ 60/60 | ViewChild ElementRef, blur event handling |
 | `select.component.spec.ts` | ✅ 35/35 | Component lifecycle, field-before-model ordering |
-| `time-input.component.spec.ts` | ✅ 2/2 | ngx-material-timepicker custom elements |
+| `time-input.component.spec.ts` | ✅ | imports `DdataUiInputModule` (CDK overlay time panel) |
 | `color-input.component.spec.ts` | ✅ 6/6 | Model expectation fixes |
 | `search-model-functions.spec.ts` | ✅ 23/23 | URL handling expectations |
 
@@ -125,7 +125,7 @@ const mockInjector = {
 
 **Problem**: Components fail with `NG0304: 'custom-element' is not a known element` errors.
 
-**Root Cause**: Angular doesn't recognize custom elements like `dd-tag`, `ngx-material-timepicker`, etc.
+**Root Cause**: Angular doesn't recognize custom elements like `dd-tag`
 
 **✅ PROVEN SOLUTION**:
 ```typescript
@@ -137,7 +137,6 @@ await TestBed.configureTestingModule({
 
 **Examples of components needing this**:
 - `multiple-select` (uses `dd-tag`)
-- `time-input` (uses `ngx-material-timepicker`)
 - Any component with custom child elements
 
 ### 3. Component Lifecycle and Model Assignment Order
@@ -475,7 +474,6 @@ describe('YourComponent', () => {
 - `select.component.spec.ts` - Component lifecycle + field-before-model pattern
 - `autocomplete-select.component.spec.ts` - ViewChild + event handling
 - `input.component.spec.ts` - Minimal working example
-- `time-input.component.spec.ts` - Custom elements (ngx-timepicker)
 - `color-input.component.spec.ts` - Model expectation fixes
 
 **🔧 Patterns for Remaining Work**:

@@ -1,0 +1,119 @@
+<div [class]="wrapperClass" [class.dd-field-inline]="layout === 'inline'">
+  @if (layout === 'inline') {
+    <!-- label column: label, help and error on the left, the control on the right -->
+    <div class="dd-field-label-col">
+      <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+      <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
+    </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="fieldLabel"></ng-container>
+  }
+  <div [class]="inputBlockClass" class="dd-field-block">
+    @if (isViewOnly) {
+      <div [id]="inputId" [class]="viewOnlyClass" [attr.name]="inputId" [title]="_title">
+        {{ displayValue }}
+      </div>
+    } @else {
+      <div
+        #control
+        class="dd-control"
+        [class.dd-control-sm]="size === 'sm'"
+        [class.is-invalid]="isInvalid"
+        [class.is-disabled]="disabled"
+        [class.is-open]="isOpen"
+      >
+        @if (_prepend !== '') {
+          <span class="dd-control-affix">{{ _prepend }}</span>
+        }
+        <input
+          #inputBox
+          class="dd-control-input"
+          [class]="inputClass"
+          [disabled]="disabled"
+          [id]="inputId"
+          [name]="inputId"
+          [placeholder]="_placeholder"
+          [title]="_title"
+          [value]="displayValue"
+          type="text"
+          readonly
+          autocomplete="off"
+          role="combobox"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="isOpen"
+          [attr.aria-controls]="isOpen ? panelId : null"
+          [attr.aria-invalid]="isInvalid || null"
+          [attr.aria-required]="_isRequired || null"
+          [attr.aria-describedby]="describedBy"
+          (click)="open()"
+          (keydown)="onInputKeydown($event)"
+        />
+        @if (!disabled && showIcon) {
+          <button
+            type="button"
+            class="dd-control-icon"
+            [class]="buttonClass"
+            [attr.aria-label]="openLabel"
+            [attr.aria-expanded]="isOpen"
+            [attr.aria-controls]="isOpen ? panelId : null"
+            aria-haspopup="dialog"
+            (click)="toggle()"
+          >
+            <fa-icon [icon]="icon.calendar" aria-hidden="true"></fa-icon>
+          </button>
+        }
+        @if (_append !== '') {
+          <span class="dd-control-affix">{{ _append }}</span>
+        }
+      </div>
+    }
+  </div>
+  @if (layout !== 'inline') {
+    <ng-container *ngTemplateOutlet="fieldMessages"></ng-container>
+  }
+</div>
+
+<ng-template #fieldLabel>
+  @if (showLabel) {
+    <div class="dd-field-label-row">
+      <label [class]="labelClass" [for]="inputId"
+        >{{ _label }}
+        @if (_isRequired) {
+          <span class="dd-required" aria-hidden="true"> *</span>
+        }
+      </label>
+    </div>
+  }
+</ng-template>
+
+<ng-template #fieldMessages>
+  @if (helpMessage !== '') {
+    <div class="form-text" [id]="helpId">{{ helpMessage }}</div>
+  }
+  @if (showError) {
+    <div class="invalid-feedback d-flex" [id]="errorId" aria-live="polite">
+      <fa-icon [icon]="icon.warning" aria-hidden="true"></fa-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+</ng-template>
+
+<ng-template #panelTemplate>
+  <dd-date-range-panel
+    [start]="startValue"
+    [end]="endValue"
+    [startTime]="startTimeValue"
+    [endTime]="endTimeValue"
+    [min]="min"
+    [max]="max"
+    [weekStart]="weekStart"
+    [withTime]="withTime"
+    [quickPicks]="quickPicks"
+    [applyLabel]="applyLabel"
+    [clearLabel]="clearLabel"
+    [startLabel]="startLabel"
+    [endLabel]="endLabel"
+    (applied)="onApply($event)"
+    (cleared)="onClear()"
+  ></dd-date-range-panel>
+</ng-template>

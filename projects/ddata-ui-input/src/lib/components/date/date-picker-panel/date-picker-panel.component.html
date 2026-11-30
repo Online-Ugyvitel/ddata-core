@@ -1,0 +1,70 @@
+@if (withTime && picks.length > 0) {
+  <div class="dd-picker-chips" role="group" [attr.aria-label]="quickPicksLabel">
+    @for (pick of picks; track $index) {
+      <button
+        type="button"
+        class="dd-picker-chip"
+        [attr.aria-pressed]="pick === selectedPick"
+        (click)="pickQuick(pick)"
+      >
+        {{ pick.label }}
+      </button>
+    }
+  </div>
+}
+<dd-calendar-panel
+  [value]="draftDate"
+  [min]="min"
+  [max]="max"
+  [weekStart]="weekStart"
+  [autoFocus]="true"
+  (valueChange)="onCalendarValue($event)"
+></dd-calendar-panel>
+@if (withTime) {
+  <div class="dd-picker-fields">
+    <div class="dd-picker-field">
+      <label class="form-label" [for]="id + '_date'">{{ dateLabel }}</label>
+      <div class="dd-control" [class.is-invalid]="isDateInvalid">
+        <input
+          #dateInput
+          class="dd-control-input form-control"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="ÉÉÉÉ-HH-NN"
+          [id]="id + '_date'"
+          [value]="dateText"
+          [attr.aria-invalid]="isDateInvalid || null"
+          (input)="onDateText($event)"
+          (keydown)="onFieldKeydown($event)"
+        />
+      </div>
+    </div>
+    <div class="dd-picker-field">
+      <label class="form-label" [for]="id + '_time'">{{ timeLabel }}</label>
+      <div class="dd-control" [class.is-invalid]="isTimeInvalid">
+        <input
+          class="dd-control-input form-control"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="ÓÓ:PP"
+          [id]="id + '_time'"
+          [value]="timeText"
+          [attr.aria-invalid]="isTimeInvalid || null"
+          (input)="onTimeText($event)"
+          (keydown)="onFieldKeydown($event)"
+        />
+      </div>
+    </div>
+  </div>
+  <div class="dd-picker-info" aria-live="polite"><ng-content></ng-content></div>
+  <div class="dd-picker-footer">
+    <button type="button" class="btn btn-sm dd-btn-neutral" (click)="cancel()">
+      {{ cancelLabel }}
+    </button>
+    <button type="button" class="btn btn-sm btn-primary" (click)="apply()">
+      {{ applyLabel }}
+    </button>
+  </div>
+}

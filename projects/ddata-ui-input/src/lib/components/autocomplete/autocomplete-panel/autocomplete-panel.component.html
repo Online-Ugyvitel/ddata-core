@@ -1,0 +1,91 @@
+<div class="dd-autocomplete-scroll" [style.--dd-autocomplete-rows]="maxResults">
+  <div
+    class="dd-autocomplete-list"
+    role="listbox"
+    [id]="listboxId"
+    [attr.aria-label]="listboxLabel"
+    [attr.aria-busy]="isLoading || null"
+  >
+    @if (state.isRecent && items.length > 0) {
+      <div role="group" [attr.aria-labelledby]="headingId">
+        <div class="dd-autocomplete-heading" role="presentation" [id]="headingId">
+          {{ recentHeading }}
+        </div>
+        <ng-container *ngTemplateOutlet="options"></ng-container>
+      </div>
+    } @else {
+      <ng-container *ngTemplateOutlet="options"></ng-container>
+    }
+  </div>
+  @if (isLoading) {
+    <div class="dd-autocomplete-message">
+      <fa-icon [icon]="icon.spinner" animation="spin" aria-hidden="true"></fa-icon>
+      <span>{{ loadingText }}</span>
+    </div>
+  } @else if (hasError) {
+    <div class="dd-autocomplete-message dd-autocomplete-error">
+      <fa-icon [icon]="icon.warning" aria-hidden="true"></fa-icon>
+      <span>{{ searchErrorText }}</span>
+      <button type="button" class="btn btn-sm dd-autocomplete-retry" (click)="retried.emit()">
+        {{ retryLabel }}
+      </button>
+    </div>
+  } @else if (isEmpty) {
+    <div class="dd-autocomplete-message">{{ emptyMessage }}</div>
+  } @else if (hasMore) {
+    <div class="dd-autocomplete-more">{{ narrowSearchText }}</div>
+  }
+</div>
+@if (showCreate) {
+  <div class="dd-autocomplete-footer">
+    <span class="dd-autocomplete-hint"><kbd>Enter</kbd>: {{ createHint }}</span>
+    <button
+      type="button"
+      class="btn btn-sm dd-autocomplete-create"
+      [title]="createLabel + ': „' + trimmedQuery + '”'"
+      (click)="createRequested.emit()"
+    >
+      + {{ createLabel }}: „{{ trimmedQuery }}”
+    </button>
+  </div>
+}
+
+<ng-template #options>
+  @for (item of items; track $index; let index = $index) {
+    <div
+      class="dd-autocomplete-option"
+      role="option"
+      [id]="optionId(index)"
+      [class.active]="index === activeIndex"
+      [class.is-selected]="isSelected(item)"
+      [attr.aria-selected]="isSelected(item)"
+      [attr.aria-disabled]="isDisabled(item) || null"
+      [title]="labelOf(item)"
+      (click)="pick(item)"
+    >
+      @if (itemTemplate) {
+        <ng-container
+          *ngTemplateOutlet="itemTemplate; context: contextOf(item, index)"
+        ></ng-container>
+      } @else {
+        <span class="dd-autocomplete-option-main">
+          <span class="dd-autocomplete-option-text">
+            @for (part of partsOf(item); track $index) {
+              @if (part.isMatch) {
+                <mark>{{ part.text }}</mark>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
+          </span>
+          @if (isSelected(item)) {
+            <fa-icon class="dd-autocomplete-check" [icon]="icon.check" aria-hidden="true"></fa-icon>
+          }
+        </span>
+        @if (secondaryOf(item); as secondary) {
+          <span class="dd-autocomplete-option-description">{{ secondary }}</span>
+        }
+      }
+    </div>
+  }
+</ng-template>

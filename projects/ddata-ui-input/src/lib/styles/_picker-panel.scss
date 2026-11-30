@@ -1,0 +1,161 @@
+// The picker panels (calendar, date range, ...) that PickerOverlayService opens in a CDK overlay.
+// The overlay lives under body, outside of every component, so the surface is drawn by the panel
+// component's :host. Tokens (--dcms-*) with Bootstrap 5.3 fallbacks; [data-bs-theme] is copied to
+// the overlay pane, so light and dark modes follow the field.
+
+@keyframes dd-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--dcms-space-0-25, 0.25rem)));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// the frame of every panel: body background, 1px border, 12px radius, elevation, opening animation
+@mixin frame {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--dcms-space-1, 1rem));
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-xl, 0.75rem);
+  box-shadow: var(--dcms-elevation, var(--bs-box-shadow));
+  animation: dd-picker-in 120ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@mixin surface {
+  @include frame;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--dcms-space-0-75, 0.75rem);
+  width: 21.5rem;
+  padding: var(--dcms-space-0-75, 0.75rem);
+}
+
+// the field while its panel is open looks focused, even though the focus is in the panel
+@mixin control-open {
+  .dd-control.is-open {
+    border-color: var(--dcms-focus-ring, var(--bs-primary-text-emphasis));
+    box-shadow: var(--dcms-ring-selected, none);
+    outline: 2px solid var(--dcms-focus-ring, var(--bs-primary-text-emphasis));
+    outline-offset: 3px;
+  }
+}
+
+// the calendar icon button inside the control box (buttonClass)
+@mixin control-button {
+  .dd-control-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: var(--dcms-size-icon, 1rem);
+    line-height: 1;
+    color: var(--bs-secondary-color);
+    background: transparent;
+    border: 0;
+    border-radius: var(--bs-border-radius-sm, 0.25rem);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--bs-body-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--dcms-focus-ring, var(--bs-primary-text-emphasis));
+      outline-offset: 2px;
+    }
+  }
+}
+
+@mixin focus-visible {
+  &:focus-visible {
+    outline: 2px solid var(--dcms-focus-ring, var(--bs-primary-text-emphasis));
+    outline-offset: 2px;
+  }
+}
+
+// quick pick chips; aria-pressed="true" marks the chosen one (colour, weight and border)
+@mixin chips {
+  .dd-picker-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dcms-space-0-375, 0.375rem);
+  }
+
+  .dd-picker-chip {
+    min-height: var(--dcms-size-btn-sm, 1.75rem);
+    padding: 0 var(--dcms-space-0-625, 0.625rem);
+    font-size: var(--dcms-font-size-sm, 0.75rem);
+    color: var(--bs-body-color);
+    background: var(--bs-body-bg);
+    border: 1px solid var(--dcms-control-border, var(--bs-border-color));
+    border-radius: 50rem;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--dcms-row-hover-bg, var(--bs-tertiary-bg));
+    }
+
+    &[aria-pressed='true'] {
+      font-weight: 600;
+      color: var(--dcms-on-primary, var(--bs-white));
+      background: var(--dcms-primary-fill, var(--bs-primary));
+      border-color: var(--dcms-primary-fill, var(--bs-primary));
+    }
+
+    @include focus-visible;
+  }
+}
+
+// the date / time field pairs below the calendar (Form field look, 32px controls)
+@mixin fields {
+  .dd-picker-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--dcms-space-0-5, 0.5rem) var(--dcms-space-0-75, 0.75rem);
+  }
+
+  .dd-picker-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcms-space-0-25, 0.25rem);
+    min-width: 0;
+  }
+
+  .dd-picker-field .form-label {
+    margin: 0;
+    font-size: var(--dcms-font-size-sm, 0.75rem);
+    font-weight: 600;
+    color: var(--bs-body-color);
+  }
+}
+
+@mixin footer {
+  .dd-picker-info:empty {
+    display: none;
+  }
+
+  .dd-picker-info {
+    font-size: var(--dcms-font-size-sm, 0.75rem);
+    color: var(--bs-secondary-color);
+  }
+
+  .dd-picker-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--dcms-space-0-5, 0.5rem);
+    padding-top: var(--dcms-space-0-75, 0.75rem);
+    border-top: 1px solid var(--bs-border-color);
+  }
+}

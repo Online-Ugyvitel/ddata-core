@@ -12,12 +12,14 @@ describe('DdataUiNotificationComponent', () => {
   let notificationSubject: Subject<Array<NotificationInterface>>;
   const mockNotifications: Array<NotificationInterface> = [
     {
+      id: 1,
       text: 'Test notification 1',
       title: 'Test Title 1',
       type: 'success' as any,
       createdTime: new Date()
     },
     {
+      id: 2,
       text: 'Test notification 2',
       title: 'Test Title 2',
       type: 'danger' as any,
@@ -214,10 +216,19 @@ describe('DdataUiNotificationComponent rendering', () => {
     expect(titles()).toEqual(['Third']);
   });
 
-  it('should dismiss every notification automatically after 7 seconds', () => {
+  it('should keep the notifications by default, without automatic dismissal', () => {
     service.add('First', 'a', type('success'));
-    vi.advanceTimersByTime(3000);
     service.add('Second', 'b', type('danger'));
+
+    vi.advanceTimersByTime(60000);
+
+    expect(titles()).toEqual(['First', 'Second']);
+  });
+
+  it('should dismiss the notifications automatically after their own delay', () => {
+    service.add('First', 'a', type('success'), { autoDeleteMs: 7000 });
+    vi.advanceTimersByTime(3000);
+    service.add('Second', 'b', type('danger'), { autoDeleteMs: 7000 });
 
     vi.advanceTimersByTime(3999);
 
@@ -233,8 +244,8 @@ describe('DdataUiNotificationComponent rendering', () => {
   });
 
   it('should keep the other notifications when a closed one would have been auto-dismissed', () => {
-    service.add('First', 'a', type('success'));
-    service.add('Second', 'b', type('danger'));
+    service.add('First', 'a', type('success'), { autoDeleteMs: 7000 });
+    service.add('Second', 'b', type('danger'), { autoDeleteMs: 7000 });
 
     alerts()[0].querySelector<HTMLButtonElement>('button.close').click();
     vi.advanceTimersByTime(6999);
@@ -248,7 +259,7 @@ describe('DdataUiNotificationComponent rendering', () => {
 
   it('should render notifications given through the input', () => {
     fixture.componentRef.setInput('notifications', [
-      { title: 'From input', text: 'text', type: type('light'), createdTime: new Date() }
+      { id: 1, title: 'From input', text: 'text', type: type('light'), createdTime: new Date() }
     ]);
     fixture.detectChanges();
 

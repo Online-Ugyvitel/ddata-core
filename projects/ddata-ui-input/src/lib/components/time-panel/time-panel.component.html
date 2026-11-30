@@ -1,0 +1,92 @@
+<div class="dd-time-panel-title" [id]="id + '_title'">{{ title }}</div>
+@if (picks.length > 0) {
+  <div class="dd-picker-chips" role="group" [attr.aria-label]="quickPicksLabel">
+    @for (pick of picks; track pick.value) {
+      <button
+        type="button"
+        class="dd-picker-chip"
+        [class.is-disabled]="pick.isDisabled"
+        [attr.aria-pressed]="pick.value === draftValue"
+        [attr.aria-disabled]="pick.isDisabled || null"
+        (click)="select(pick)"
+      >
+        {{ pick.label }}
+      </button>
+    }
+  </div>
+}
+<div class="dd-picker-fields" [class.dd-time-fields-12]="format === 12">
+  <div class="dd-picker-field">
+    <label class="form-label" [for]="id + '_hour'">{{ hourLabel }}</label>
+    <div class="dd-control" [class.is-invalid]="isHourInvalid || isOutOfRange">
+      <input
+        #hourInput
+        class="dd-control-input form-control"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="2"
+        [placeholder]="format === 12 ? 'ÓÓ (1-12)' : 'ÓÓ'"
+        [id]="id + '_hour'"
+        [value]="hourText"
+        [attr.aria-invalid]="isHourInvalid || isOutOfRange || null"
+        [attr.aria-describedby]="isOutOfRange ? rangeId : null"
+        (input)="onHourText($event)"
+        (keydown)="onHourKeydown($event)"
+      />
+    </div>
+  </div>
+  <div class="dd-picker-field">
+    <label class="form-label" [for]="id + '_minute'">{{ minuteLabel }}</label>
+    <div class="dd-control" [class.is-invalid]="isMinuteInvalid || isOutOfRange">
+      <input
+        class="dd-control-input form-control"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="2"
+        placeholder="PP"
+        [id]="id + '_minute'"
+        [value]="minuteText"
+        [attr.aria-invalid]="isMinuteInvalid || isOutOfRange || null"
+        [attr.aria-describedby]="isOutOfRange ? rangeId : null"
+        (input)="onMinuteText($event)"
+        (keydown)="onMinuteKeydown($event)"
+      />
+    </div>
+  </div>
+  @if (format === 12) {
+    <div class="dd-picker-field">
+      <span class="form-label" [id]="id + '_period'">{{ periodLabel }}</span>
+      <div class="dd-time-period" role="radiogroup" [attr.aria-labelledby]="id + '_period'">
+        @for (option of periods; track option) {
+          <button
+            #periodRadio
+            type="button"
+            role="radio"
+            class="dd-picker-chip"
+            [attr.aria-checked]="option === period"
+            [attr.tabindex]="option === period ? 0 : -1"
+            (click)="setPeriod(option)"
+            (keydown)="onPeriodKeydown($event)"
+          >
+            {{ option }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>
+@if (isOutOfRange) {
+  <div class="dd-time-panel-error" [id]="rangeId" aria-live="polite">
+    {{ rangeLabel }}: {{ min || '00:00' }} – {{ max || '23:59' }}
+  </div>
+}
+<div class="dd-picker-footer">
+  <button type="button" class="btn btn-sm dd-btn-neutral" (click)="cancel()">
+    {{ cancelLabel }}
+  </button>
+  <button type="button" class="btn btn-sm btn-primary" (click)="apply()">
+    {{ applyLabel }}
+  </button>
+</div>

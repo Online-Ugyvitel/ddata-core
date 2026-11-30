@@ -5,7 +5,6 @@ import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
-import { NgbDate, NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap';
 import {
   BaseModel,
   BaseModelInterface,
@@ -16,6 +15,7 @@ import {
   ValidatorService
 } from '@netdjw/ddata-core';
 import * as moment from 'moment';
+import { DateStructInterface } from '../../models/date/date-struct.interface';
 import { DdataUiInputModule } from '../../ddata-ui-input.module';
 import { InputHelperService } from '../../services/input/helper/input-helper.service';
 import { DdataInputDateComponent } from './date-input.component';
@@ -89,6 +89,9 @@ describe('DdataInputDateComponent', () => {
       getAppend: vi.fn().mockName('InputHelperService.getAppend'),
       isRequired: vi.fn().mockName('InputHelperService.isRequired'),
       validateField: vi.fn().mockName('InputHelperService.validateField'),
+      // the pure helpers of the real service, they do not use `this`
+      getErrorText: InputHelperService.prototype.getErrorText,
+      buildDescribedBy: InputHelperService.prototype.buildDescribedBy,
       randChars: vi.fn().mockName('InputHelperService.randChars')
     };
 
@@ -120,7 +123,11 @@ describe('DdataInputDateComponent', () => {
         {
           provide: ValidatorService,
           useValue: {
-            validate: vi.fn().mockName('ValidatorService.validate')
+            validate: vi.fn().mockName('ValidatorService.validate'),
+            firstFailedRule: vi
+              .fn()
+              .mockName('ValidatorService.firstFailedRule')
+              .mockReturnValue(null)
           }
         },
         {
@@ -176,7 +183,7 @@ describe('DdataInputDateComponent', () => {
       expect(component._isRequired).toBe(false);
       expect(component.disabled).toBe(false);
       expect(component.inputClass).toBe('form-control');
-      expect(component.labelClass).toBe('col-12 col-md-3 px-0 col-form-label');
+      expect(component.labelClass).toBe('form-label');
       expect(component.showLabel).toBe(true);
       expect(component.autoFocus).toBe(false);
       expect(component.isViewOnly).toBe(false);
@@ -188,7 +195,12 @@ describe('DdataInputDateComponent', () => {
       expect(component.autoApply).toBe(true);
       expect(component.singleDatePicker).toBe(true);
       expect(component.viewOnlyClass).toBe('form-control border-0 bg-body-tertiary');
-      expect(component.buttonClass).toBe('input-group-prepend btn dd-btn-neutral mb-0');
+      expect(component.buttonClass).toBe('dd-control-button');
+      expect(component.withTime).toBe(false);
+      expect(component.timeField).toBe('');
+      expect(component.quickPicks).toBeNull();
+      expect(component.applyLabel).toBe('Alkalmaz');
+      expect(component.weekStart).toBe(1);
     });
 
     it('should initialize random string from helperService', () => {
@@ -406,43 +418,43 @@ describe('DdataInputDateComponent', () => {
 
   describe('change method', () => {
     let testModel: MockModel;
-    let mockNgbDate: NgbDate;
+    let mockDate: DateStructInterface;
 
     beforeEach(() => {
       testModel = new MockModel().init({ date: '' });
       component._model = testModel;
       component._field = 'date';
 
-      mockNgbDate = {
+      mockDate = {
         year: 2023,
         month: 7,
         day: 15
-      } as NgbDate;
+      };
     });
 
     it('should format date correctly with padding', () => {
-      mockNgbDate.month = 7;
-      mockNgbDate.day = 5;
+      mockDate.month = 7;
+      mockDate.day = 5;
 
-      component.change(mockNgbDate);
+      component.change(mockDate);
 
       expect(component.selectedValue).toBe('2023-07-05');
     });
 
     it('should set selectedValue with formatted date', () => {
-      component.change(mockNgbDate);
+      component.change(mockDate);
 
       expect(component.selectedValue).toBe('2023-07-15');
     });
 
     it('should set model field value', () => {
-      component.change(mockNgbDate);
+      component.change(mockDate);
 
       expect(component.model[component._field]).toBe('2023-07-15');
     });
 
     it('should call validateField with correct parameters', () => {
-      component.change(mockNgbDate);
+      component.change(mockDate);
 
       expect(mockHelperService.validateField).toHaveBeenCalledWith(
         component._model,
@@ -454,7 +466,7 @@ describe('DdataInputDateComponent', () => {
       vi.spyOn(component.changed, 'emit').mockReturnValue(undefined);
       mockHelperService.validateField.mockReturnValue(true);
 
-      component.change(mockNgbDate);
+      component.change(mockDate);
 
       expect(component.changed.emit).toHaveBeenCalledWith(component._model);
     });
@@ -463,7 +475,7 @@ describe('DdataInputDateComponent', () => {
       vi.spyOn(component.changed, 'emit').mockReturnValue(undefined);
       mockHelperService.validateField.mockReturnValue(false);
 
-      component.change(mockNgbDate);
+      component.change(mockDate);
 
       expect(component.changed.emit).not.toHaveBeenCalled();
     });
@@ -488,14 +500,14 @@ describe('DdataInputDateComponent', () => {
       [1, 1, 1, '1-01-01'],
       [9999, 12, 31, '9999-12-31']
     ])('should store %i-%i-%i as %s', (year, month, day, expected) => {
-      component.change(new NgbDate(year, month, day));
+      component.change({ year, month, day });
 
       expect(testModel.date).toBe(expected);
       expect(component.selectedValue).toBe(expected);
     });
 
     it('should not shift the selected day by the time zone', () => {
-      const realDate = new NgbDate(2024, 3, 31);
+      const realDate: DateStructInterface = { year: 2024, month: 3, day: 31 };
 
       vi.setSystemTime(new Date('2024-03-31T23:30:00Z'));
       component.change(realDate);
@@ -503,20 +515,23 @@ describe('DdataInputDateComponent', () => {
       expect(testModel.date).toBe('2024-03-31');
     });
 
-    it('should store the selected date of the datepicker', () => {
+    it('should store the date picked in the calendar panel', () => {
       const changed = vi.fn();
 
       component.changed.subscribe(changed);
+      testModel.date = '2024-02-15';
       fixture.componentRef.setInput('field', 'date');
       fixture.componentRef.setInput('model', testModel);
       detectChangesOf(fixture);
 
-      fixture.debugElement
-        .query(By.css('input'))
-        .triggerEventHandler('dateSelect', new NgbDate(2024, 2, 29));
+      fixture.nativeElement.querySelector('input').click();
+      fixture.detectChanges();
+      document.querySelector<HTMLElement>('[data-date="2024-02-29"]').click();
+      fixture.detectChanges();
 
       expect(testModel.date).toBe('2024-02-29');
       expect(changed).toHaveBeenCalledExactlyOnceWith(testModel);
+      expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
     });
 
     it('should keep an invalid typed date as it is and let the validator decide', () => {
@@ -594,16 +609,16 @@ describe('DdataInputDateComponent', () => {
       expect(component._model['date']).toEqual(newDate);
     });
 
-    it('should handle NgbDate change with validation', () => {
+    it('should handle a date struct change with validation', () => {
       const testModel = new MockModel().init({ date: '' });
 
       component._model = testModel;
       component._field = 'date';
       vi.spyOn(component.changed, 'emit').mockReturnValue(undefined);
       mockHelperService.validateField.mockReturnValue(true);
-      const ngbDate = { year: 2023, month: 8, day: 20 } as NgbDate;
+      const dateStruct: DateStructInterface = { year: 2023, month: 8, day: 20 };
 
-      component.change(ngbDate);
+      component.change(dateStruct);
 
       expect(component.selectedValue).toBe('2023-08-20');
       expect(component._model['date']).toBe('2023-08-20');
@@ -623,13 +638,13 @@ describe('DdataInputDateComponent', () => {
     });
 
     it('should handle edge case with single digit month and day', () => {
-      const mockNgbDate = {
+      const mockDate: DateStructInterface = {
         year: 2023,
         month: 1,
         day: 5
-      } as NgbDate;
+      };
 
-      component.change(mockNgbDate);
+      component.change(mockDate);
 
       expect(component.selectedValue).toBe('2023-01-05');
     });
@@ -706,7 +721,7 @@ describe('DdataInputDateComponent', () => {
       component.showLabel = false;
 
       detectChangesOf(fixture);
-      const labelElement = fixture.debugElement.query(By.css('label.col-form-label'));
+      const labelElement = fixture.debugElement.query(By.css('label.form-label'));
 
       expect(labelElement).toBeFalsy();
     });
@@ -715,7 +730,9 @@ describe('DdataInputDateComponent', () => {
       component._prepend = '$';
 
       detectChangesOf(fixture);
-      const prependElement = fixture.debugElement.query(By.css('.input-group-prepend'));
+      const prependElement = fixture.debugElement.query(
+        By.css('.dd-control > .dd-control-affix:not(.dd-control-icon)')
+      );
 
       expect(prependElement).toBeTruthy();
     });
@@ -724,7 +741,9 @@ describe('DdataInputDateComponent', () => {
       component._prepend = '';
 
       detectChangesOf(fixture);
-      const prependElement = fixture.debugElement.query(By.css('div.input-group-prepend'));
+      const prependElement = fixture.debugElement.query(
+        By.css('.dd-control > .dd-control-affix:not(.dd-control-icon)')
+      );
 
       expect(prependElement).toBeFalsy();
     });
@@ -733,7 +752,9 @@ describe('DdataInputDateComponent', () => {
       component._append = 'USD';
 
       detectChangesOf(fixture);
-      const appendElement = fixture.debugElement.query(By.css('.input-group-append'));
+      const appendElement = fixture.debugElement.query(
+        By.css('.dd-control > .dd-control-affix:not(.dd-control-icon)')
+      );
 
       expect(appendElement).toBeTruthy();
     });
@@ -742,7 +763,9 @@ describe('DdataInputDateComponent', () => {
       component._append = '';
 
       detectChangesOf(fixture);
-      const appendElement = fixture.debugElement.query(By.css('.input-group-append'));
+      const appendElement = fixture.debugElement.query(
+        By.css('.dd-control > .dd-control-affix:not(.dd-control-icon)')
+      );
 
       expect(appendElement).toBeFalsy();
     });
@@ -771,20 +794,29 @@ describe('DdataInputDateComponent', () => {
       expect(viewOnlyElement).toBeTruthy();
     });
 
-    it('should render the calendar button with the colour-mode-aware class', () => {
+    it('should render the calendar icon as a labelled button suffix inside the control', () => {
       component.showIcon = true;
       component.disabled = false;
 
       detectChangesOf(fixture);
-      const button = fixture.debugElement.query(By.css('label.btn')).nativeElement as HTMLElement;
+      const icon = fixture.debugElement.query(By.css('.dd-control > button.dd-control-icon'))
+        .nativeElement as HTMLElement;
 
-      expect(Array.from(button.classList).sort()).toEqual([
-        'btn',
-        'dd-btn-neutral',
-        'input-group-prepend',
-        'mb-0'
-      ]);
-      expect(button.classList.contains('btn-light')).toBe(false);
+      expect(icon.getAttribute('type')).toBe('button');
+      expect(icon.getAttribute('aria-label')).toBe('Naptár megnyitása');
+      expect(icon.classList).toContain('dd-control-button');
+      expect(icon.querySelector('fa-icon').getAttribute('aria-hidden')).toBe('true');
+      expect(fixture.debugElement.query(By.css('label.btn'))).toBeFalsy();
+    });
+
+    it('should apply buttonClass to the calendar icon button', () => {
+      fixture.componentRef.setInput('buttonClass', 'btn btn-sm my-button');
+      fixture.detectChanges();
+      const icon = fixture.nativeElement.querySelector('.dd-control-icon') as HTMLElement;
+
+      expect(icon.classList).toContain('my-button');
+      expect(icon.classList).toContain('btn');
+      expect(icon.classList).not.toContain('dd-control-button');
     });
 
     it('should show calendar icon when showIcon is true and not disabled', () => {
@@ -828,7 +860,10 @@ describe('DdataInputDateComponent', () => {
       detectChangesOf(fixture);
       const inputElement = fixture.debugElement.query(By.css('input'));
 
-      expect(inputElement.nativeElement.classList.contains('invalid')).toBeTruthy();
+      expect(inputElement.nativeElement.getAttribute('aria-invalid')).toBe('true');
+      expect(fixture.debugElement.query(By.css('.dd-control')).nativeElement.classList).toContain(
+        'is-invalid'
+      );
     });
 
     it('should not apply validation error class when field has no validation errors', () => {
@@ -842,7 +877,10 @@ describe('DdataInputDateComponent', () => {
       detectChangesOf(fixture);
       const inputElement = fixture.debugElement.query(By.css('input'));
 
-      expect(inputElement.nativeElement.classList.contains('invalid')).toBeFalsy();
+      expect(inputElement.nativeElement.hasAttribute('aria-invalid')).toBe(false);
+      expect(
+        fixture.debugElement.query(By.css('.dd-control')).nativeElement.classList
+      ).not.toContain('is-invalid');
     });
 
     it('should show required indicator when field is required', () => {
@@ -871,7 +909,7 @@ describe('DdataInputDateComponent', () => {
       component.showLabel = true;
 
       detectChangesOf(fixture);
-      const requiredSpan = fixture.debugElement.query(By.css('span'));
+      const requiredSpan = fixture.debugElement.query(By.css('.dd-required'));
 
       expect(requiredSpan).toBeFalsy();
     });
@@ -917,7 +955,7 @@ describe('DdataInputDateComponent', () => {
   });
 
   describe('Edge Cases and Error Handling', () => {
-    it('should handle null NgbDate in change method gracefully', () => {
+    it('should handle a null date in change method gracefully', () => {
       const testModel = new MockModel().init({ date: '' });
 
       component._model = testModel;
@@ -1008,9 +1046,9 @@ describe('DdataInputDateComponent', () => {
 
       component._model = testModel;
       component._field = 'date';
-      const ngbDate = { year: 2023, month: 12, day: 31 } as NgbDate;
+      const dateStruct: DateStructInterface = { year: 2023, month: 12, day: 31 };
 
-      component.change(ngbDate);
+      component.change(dateStruct);
 
       expect(component.selectedValue).toBe('2023-12-31');
     });
@@ -1035,8 +1073,12 @@ describe('DdataInputDateComponent', () => {
     let testModel: MockModel;
     let changed: ReturnType<typeof vi.fn>;
     const input = (): HTMLInputElement => fixture.nativeElement.querySelector('input');
-    const picker = (): NgbInputDatepicker =>
-      fixture.debugElement.query(By.css('input')).injector.get(NgbInputDatepicker);
+    const openCalendar = (): void => {
+      component.open();
+      fixture.detectChanges();
+    };
+    const calendarDay = (iso: string): HTMLElement =>
+      document.querySelector(`.dd-calendar-day[data-date="${iso}"]`);
     const render = (inputs: Record<string, unknown>): void => {
       Object.entries(inputs).forEach(([key, value]) => fixture.componentRef.setInput(key, value));
       fixture.detectChanges();
@@ -1047,9 +1089,9 @@ describe('DdataInputDateComponent', () => {
       fixture.detectChanges();
     };
     const pick = (year: number, month: number, day: number): void => {
-      fixture.debugElement
-        .query(By.css('input'))
-        .triggerEventHandler('dateSelect', new NgbDate(year, month, day));
+      component.selectDate(
+        `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      );
       fixture.detectChanges();
     };
 
@@ -1086,13 +1128,22 @@ describe('DdataInputDateComponent', () => {
       expect(testModel.date).toBe('1900-01-01');
     });
 
-    it('should pass string limits to the datepicker in the given format', () => {
+    it('should pass string limits to the calendar in the given format', () => {
+      testModel.date = '15.02.2024';
       render({ format: 'DD.MM.YYYY', min: '01.02.2024', max: '29.02.2024' });
 
       expect(component.minDate).toEqual({ year: 2024, month: 2, day: 1 });
       expect(component.maxDate).toEqual({ year: 2024, month: 2, day: 29 });
-      expect(picker().minDate).toEqual({ year: 2024, month: 2, day: 1 });
-      expect(picker().maxDate).toEqual({ year: 2024, month: 2, day: 29 });
+      expect(component.minIso).toBe('2024-02-01');
+      expect(component.maxIso).toBe('2024-02-29');
+
+      openCalendar();
+
+      expect(calendarDay('2024-01-31').getAttribute('aria-disabled')).toBe('true');
+      expect(calendarDay('2024-02-01').hasAttribute('aria-disabled')).toBe(false);
+      expect(calendarDay('2024-02-29').hasAttribute('aria-disabled')).toBe(false);
+      expect(calendarDay('2024-03-01').getAttribute('aria-disabled')).toBe('true');
+      expect(calendarDay('2024-02-15').getAttribute('aria-selected')).toBe('true');
     });
 
     it('should accept Date limits', () => {
@@ -1139,7 +1190,7 @@ describe('DdataInputDateComponent', () => {
           type(value);
 
           expect(testModel.date).toBe(value);
-          expect(input().classList).not.toContain('invalid');
+          expect(input().hasAttribute('aria-invalid')).toBe(false);
         }
       );
 
@@ -1160,7 +1211,7 @@ describe('DdataInputDateComponent', () => {
 
           expect(testModel.date).toBe('2024-06-15');
           expect(testModel.validationErrors).toEqual(['date']);
-          expect(input().classList).toContain('invalid');
+          expect(input().getAttribute('aria-invalid')).toBe('true');
         }
       );
 
@@ -1179,13 +1230,13 @@ describe('DdataInputDateComponent', () => {
       it('should clear the range error when a value in range follows', () => {
         type('2024-01-01');
 
-        expect(input().classList).toContain('invalid');
+        expect(input().getAttribute('aria-invalid')).toBe('true');
 
         type('2024-01-12');
 
         expect(testModel.date).toBe('2024-01-12');
         expect(testModel.validationErrors).toEqual([]);
-        expect(input().classList).not.toContain('invalid');
+        expect(input().hasAttribute('aria-invalid')).toBe(false);
       });
 
       it('should not fail when the range error was already removed by the validator', () => {
@@ -1250,7 +1301,7 @@ describe('DdataInputDateComponent', () => {
 
       render({ max: '2024-02-28' });
 
-      expect(picker().maxDate).toEqual({ year: 2024, month: 2, day: 28 });
+      expect(component.maxIso).toBe('2024-02-28');
 
       type('2024-02-01');
 
@@ -1260,7 +1311,7 @@ describe('DdataInputDateComponent', () => {
       type('1999-01-01');
 
       expect(testModel.date).toBe('1999-01-01');
-      expect(picker().minDate).toBeNull();
+      expect(component.minIso).toBeNull();
     });
 
     it('should not recalculate the range for other input changes', () => {
@@ -1270,6 +1321,853 @@ describe('DdataInputDateComponent', () => {
       render({ disabled: true });
 
       expect(component.minDate).toBe(minDate);
+    });
+  });
+
+  describe('form field skeleton', () => {
+    const FIELD = 'date';
+    const buildModel = (options: {
+      errors: Array<string>;
+      help?: string;
+      message?: string;
+    }): BaseModel => {
+      const model = new MockModel().init({ date: '2024-01-01' });
+
+      model.fields = {
+        date: { title: 'Dátum', label: 'Dátum', placeholder: '', help: options.help }
+      };
+
+      model.validationErrors = options.errors;
+      model.getFieldErrorMessage = options.message ? () => options.message : undefined;
+
+      return model;
+    };
+    const query = (selector: string): HTMLElement => fixture.nativeElement.querySelector(selector);
+    const render = (extra: Record<string, unknown> = {}): void => {
+      Object.entries({ field: FIELD, model: buildModel({ errors: [] }), ...extra }).forEach(
+        ([key, value]) => fixture.componentRef.setInput(key, value)
+      );
+      fixture.detectChanges();
+    };
+    const describedBy = (): Array<string> =>
+      (query('input').getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+
+    it('should render the label above the .dd-control without a colon', () => {
+      mockHelperService.isRequired.mockReturnValue(true);
+      render({});
+
+      expect(query('.dd-field > .dd-field-label-row > label.form-label')).not.toBeNull();
+      expect(query('label').textContent).not.toContain(':');
+      expect(query('.dd-field-control .dd-control input')).not.toBeNull();
+      expect(query('.dd-required').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('should render no label row without a label', () => {
+      render({ showLabel: false });
+
+      expect(query('label')).toBeNull();
+      expect(query('.dd-field-label-row')).toBeNull();
+    });
+
+    it('should render the help of the model and let helpText override it', () => {
+      render({ model: buildModel({ errors: [], help: 'Súgó a modellből' }) });
+
+      expect(query('.form-text').textContent.trim()).toBe('Súgó a modellből');
+      expect(describedBy()).toEqual([query('.form-text').id]);
+
+      fixture.componentRef.setInput('helpText', 'Súgó a sablonból');
+      fixture.detectChanges();
+
+      expect(query('.form-text').textContent.trim()).toBe('Súgó a sablonból');
+    });
+
+    it('should render the error message with the suggestion and the aria attributes', () => {
+      render({
+        model: buildModel({ errors: [FIELD], message: 'Hibás érték.' }),
+        errorSuggestion: 'Javítsd ki.'
+      });
+      const error = query('.invalid-feedback.d-flex');
+
+      expect(error.querySelector('span').textContent).toBe('Hibás érték. Javítsd ki.');
+      expect(error.querySelector('fa-icon').getAttribute('aria-hidden')).toBe('true');
+      expect(query('.dd-control').classList).toContain('is-invalid');
+      expect(query('input').getAttribute('aria-invalid')).toBe('true');
+      expect(describedBy()).toEqual([error.id]);
+
+      fixture.componentRef.setInput('errorText', 'Saját üzenet');
+      fixture.detectChanges();
+
+      expect(query('.invalid-feedback span').textContent).toBe('Saját üzenet Javítsd ki.');
+    });
+
+    it('should only mark the border when the model has no message', () => {
+      render({ model: buildModel({ errors: [FIELD] }) });
+
+      expect(query('.invalid-feedback')).toBeNull();
+      expect(query('.dd-control').classList).toContain('is-invalid');
+    });
+
+    it('should render nothing about errors and help for a valid field', () => {
+      render({ errorText: 'Nem látszhat' });
+
+      expect(query('.invalid-feedback')).toBeNull();
+      expect(query('.form-text')).toBeNull();
+      expect(query('input').hasAttribute('aria-invalid')).toBe(false);
+      expect(query('input').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('should render the size, the layout and the disabled state', () => {
+      render({ size: 'sm', layout: 'inline', disabled: true });
+
+      expect(query('.dd-control').classList).toContain('dd-control-sm');
+      expect(query('.dd-control').classList).toContain('is-disabled');
+      expect(query('.dd-field').classList).toContain('dd-field-inline');
+    });
+
+    it('should keep the label, the help and the error in the label column of the inline layout', () => {
+      render({
+        model: buildModel({ errors: [FIELD], message: 'Hibás dátum.' }),
+        layout: 'inline',
+        helpText: 'Súgó'
+      });
+      const wrapper = query('.dd-field-inline');
+      const column = wrapper.querySelector(':scope > .dd-field-label-col');
+
+      expect(wrapper.children.length).toBe(2);
+      expect(wrapper.children[0]).toBe(column);
+      expect(wrapper.children[1].matches('.dd-field-block.dd-field-control')).toBe(true);
+      expect(Array.from(column.children).map((child) => child.classList[0])).toEqual([
+        'dd-field-label-row',
+        'form-text',
+        'invalid-feedback'
+      ]);
+      expect(describedBy()).toEqual([
+        column.querySelector('.form-text').id,
+        column.querySelector('.invalid-feedback').id
+      ]);
+    });
+
+    it('should render the help and the error after the control in the stacked layout', () => {
+      render({ model: buildModel({ errors: [FIELD], message: 'Hibás dátum.' }), helpText: 'Súgó' });
+
+      expect(query('.dd-field-label-col')).toBeNull();
+      expect(
+        Array.from(query('.dd-field').children).map((child) =>
+          ['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback'].find((name) =>
+            child.classList.contains(name)
+          )
+        )
+      ).toEqual(['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback']);
+    });
+
+    it('should apply the overridden legacy classes', () => {
+      render({ wrapperClass: 'my-wrapper', labelClass: 'my-label', inputBlockClass: 'my-block' });
+
+      expect(query('.my-wrapper label.my-label')).not.toBeNull();
+      expect(query('.my-wrapper .my-block .dd-control')).not.toBeNull();
+    });
+
+    it('should render the calendar icon as a button suffix inside the control', () => {
+      render({});
+
+      expect(
+        query('.dd-control > button.dd-control-icon fa-icon').getAttribute('aria-hidden')
+      ).toBe('true');
+    });
+
+    it('should not render the calendar icon when showIcon is false', () => {
+      render({ showIcon: false });
+
+      expect(query('.dd-control-icon')).toBeNull();
+    });
+  });
+  describe('calendar panel', () => {
+    let testModel: MockModel;
+    let changed: ReturnType<typeof vi.fn>;
+    const input = (): HTMLInputElement => fixture.nativeElement.querySelector('input');
+    const iconButton = (): HTMLButtonElement =>
+      fixture.nativeElement.querySelector('button.dd-control-icon');
+    const pane = (): HTMLElement | null => document.querySelector('.cdk-overlay-pane');
+    const day = (iso: string): HTMLElement =>
+      document.querySelector(`.dd-calendar-day[data-date="${iso}"]`);
+    const grid = (): HTMLElement => document.querySelector('.dd-calendar-grid');
+    const render = (inputs: Record<string, unknown> = {}): void => {
+      Object.entries({ field: 'date', model: testModel, ...inputs }).forEach(([key, value]) =>
+        fixture.componentRef.setInput(key, value)
+      );
+      fixture.detectChanges();
+    };
+    const key = (
+      target: Element,
+      eventKey: string,
+      init: KeyboardEventInit = {}
+    ): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {
+        key: eventKey,
+        bubbles: true,
+        cancelable: true,
+        ...init
+      });
+
+      target.dispatchEvent(event);
+      fixture.detectChanges();
+
+      return event;
+    };
+    const openByClick = (): void => {
+      input().click();
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 10, 9, 10, 30));
+      testModel = new MockModel().init({ date: '' });
+      changed = vi.fn();
+      component.changed.subscribe(changed);
+      mockHelperService.getLabel.mockReturnValue('Megjelenés');
+    });
+
+    it('should open the calendar in a .cdk-overlay-pane dialog on a click of the field', () => {
+      render();
+
+      expect(pane()).toBeNull();
+      expect(input().getAttribute('role')).toBe('combobox');
+      expect(input().getAttribute('aria-haspopup')).toBe('dialog');
+      expect(input().getAttribute('aria-expanded')).toBe('false');
+      expect(input().hasAttribute('aria-controls')).toBe(false);
+
+      openByClick();
+
+      expect(pane().classList).toContain('dd-picker-panel');
+      expect(pane().getAttribute('role')).toBe('dialog');
+      expect(pane().getAttribute('aria-modal')).toBe('false');
+      expect(pane().getAttribute('aria-label')).toBe('Dátum választása: Megjelenés');
+      expect(pane().id).toBe(component.panelId);
+      expect(pane().querySelector('dd-calendar-panel')).not.toBeNull();
+      expect(component.isOpen).toBe(true);
+      expect(input().getAttribute('aria-expanded')).toBe('true');
+      expect(input().getAttribute('aria-controls')).toBe(component.panelId);
+      expect(fixture.nativeElement.querySelector('.dd-control').classList).toContain('is-open');
+    });
+
+    it('should name the panel without a field label', () => {
+      mockHelperService.getLabel.mockReturnValue('');
+      render();
+      openByClick();
+
+      expect(pane().getAttribute('aria-label')).toBe('Dátum választása');
+    });
+
+    it('should pick the 10th with Enter, emit once, close and focus the field', () => {
+      render();
+      openByClick();
+
+      // the focus is on today's day (nothing is selected yet)
+      expect(document.activeElement).toBe(day('2026-11-09'));
+      expect(day('2026-11-09').getAttribute('aria-current')).toBe('date');
+
+      key(grid(), 'ArrowRight');
+
+      expect(document.activeElement).toBe(day('2026-11-10'));
+
+      key(grid(), 'Enter');
+
+      expect(testModel.date).toBe('2026-11-10');
+      expect(input().value).toBe('2026-11-10');
+      expect(changed).toHaveBeenCalledExactlyOnceWith(testModel);
+      expect(pane()).toBeNull();
+      expect(document.activeElement).toBe(input());
+      expect(input().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should focus the selected day when the panel opens', () => {
+      testModel.date = '2026-12-24';
+      render();
+      openByClick();
+
+      expect(document.activeElement).toBe(day('2026-12-24'));
+      expect(day('2026-12-24').getAttribute('aria-selected')).toBe('true');
+      expect(document.querySelector('.dd-calendar-title').textContent.trim()).toBe(
+        '2026. december'
+      );
+    });
+
+    it('should open with Alt+ArrowDown only', () => {
+      render();
+
+      expect(key(input(), 'ArrowDown').defaultPrevented).toBe(false);
+      expect(pane()).toBeNull();
+      const event = key(input(), 'ArrowDown', { altKey: true });
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(pane()).not.toBeNull();
+
+      // a second Alt+ArrowDown keeps the open panel
+      key(input(), 'ArrowDown', { altKey: true });
+
+      expect(document.querySelectorAll('.cdk-overlay-pane').length).toBe(1);
+    });
+
+    it('should toggle the panel with the calendar icon button', () => {
+      render();
+      iconButton().click();
+      fixture.detectChanges();
+
+      expect(pane()).not.toBeNull();
+      expect(iconButton().getAttribute('aria-expanded')).toBe('true');
+      expect(iconButton().getAttribute('aria-controls')).toBe(component.panelId);
+
+      iconButton().click();
+      fixture.detectChanges();
+
+      expect(pane()).toBeNull();
+      expect(iconButton().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should keep the panel open on a click of the field, so typing stays possible', () => {
+      render();
+      openByClick();
+      openByClick();
+
+      expect(pane()).not.toBeNull();
+
+      input().value = '2026-11-20';
+      input().dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      expect(testModel.date).toBe('2026-11-20');
+      expect(day('2026-11-20').getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('should close only the panel on Escape in the field, not a dialog around it', () => {
+      const outer = vi.fn();
+
+      document.addEventListener('keydown', outer);
+      render();
+
+      // closed: Escape is left to the page
+      expect(key(input(), 'Escape').defaultPrevented).toBe(false);
+      expect(outer).toHaveBeenCalledTimes(1);
+
+      openByClick();
+      input().focus();
+      const event = key(input(), 'Escape');
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(outer).toHaveBeenCalledTimes(1);
+      expect(pane()).toBeNull();
+      expect(document.activeElement).toBe(input());
+      document.removeEventListener('keydown', outer);
+    });
+
+    it('should close on Escape in the panel and give the focus back to the field', () => {
+      const outer = vi.fn();
+
+      render();
+      openByClick();
+      document.addEventListener('keydown', outer);
+      const event = key(document.activeElement, 'Escape');
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      expect(pane()).toBeNull();
+      expect(document.activeElement).toBe(input());
+      expect(testModel.date).toBe('');
+      expect(changed).not.toHaveBeenCalled();
+      document.removeEventListener('keydown', outer);
+    });
+
+    it('should close on an outside click without taking the focus from the clicked control', () => {
+      const other = document.createElement('input');
+
+      document.body.appendChild(other);
+      render();
+      openByClick();
+      other.focus();
+      other.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      other.click();
+      fixture.detectChanges();
+
+      expect(pane()).toBeNull();
+      expect(component.isOpen).toBe(false);
+      expect(document.activeElement).toBe(other);
+      other.remove();
+    });
+
+    it('should not open when disabled or view only', () => {
+      render({ disabled: true });
+      component.open();
+      key(input(), 'ArrowDown', { altKey: true });
+
+      expect(pane()).toBeNull();
+      expect(iconButton()).toBeNull();
+
+      render({ disabled: false, isViewOnly: true });
+      component.open();
+      component.toggle();
+
+      expect(pane()).toBeNull();
+    });
+
+    it('should remove the overlay when the component is destroyed', () => {
+      render();
+      openByClick();
+
+      expect(pane()).not.toBeNull();
+
+      fixture.destroy();
+
+      expect(pane()).toBeNull();
+    });
+
+    it('should not throw without a model and a field', () => {
+      fixture.componentRef.setInput('model', null);
+      fixture.detectChanges();
+
+      expect(() => {
+        openByClick();
+        key(grid(), 'Enter');
+        component.close();
+        component.close();
+      }).not.toThrow();
+      expect(pane()).toBeNull();
+    });
+
+    it('should start the week on Sunday with weekStart=0', () => {
+      render({ weekStart: 0 });
+      openByClick();
+      const headers = Array.from(document.querySelectorAll('[role="columnheader"] abbr')).map(
+        (abbr) => abbr.textContent.trim()
+      );
+
+      expect(headers).toEqual(['V', 'H', 'K', 'Sze', 'Cs', 'P', 'Szo']);
+    });
+
+    it('should not select a day outside of min and max', () => {
+      render({ min: '2026-11-05' });
+      openByClick();
+      day('2026-11-04').click();
+      fixture.detectChanges();
+
+      expect(day('2026-11-04').getAttribute('aria-disabled')).toBe('true');
+      expect(testModel.date).toBe('');
+      expect(changed).not.toHaveBeenCalled();
+      expect(pane()).not.toBeNull();
+    });
+
+    it('should copy the closest data-bs-theme of the field to the overlay pane', () => {
+      fixture.nativeElement.setAttribute('data-bs-theme', 'dark');
+      render();
+      openByClick();
+
+      expect(pane().getAttribute('data-bs-theme')).toBe('dark');
+    });
+
+    it('should not open before the view is rendered', () => {
+      component.control = undefined;
+      component.open();
+
+      expect(pane()).toBeNull();
+    });
+  });
+
+  describe('typed values', () => {
+    let testModel: MockModel;
+    const input = (): HTMLInputElement => fixture.nativeElement.querySelector('input');
+    const type = (value: string): void => {
+      input().value = value;
+      input().dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      testModel = new MockModel().init({ date: '2026-11-10' });
+      // like the iso_date rule: an unparsable text is invalid
+      mockHelperService.validateField.mockImplementation((model, field) => {
+        const isValid = /^\d{4}-\d{2}-\d{2}$/.test(String(model[field]));
+
+        if (!isValid && !model.validationErrors.includes(field)) {
+          model.validationErrors.push(field);
+        }
+
+        if (isValid && model.validationErrors.includes(field)) {
+          model.validationErrors.splice(model.validationErrors.indexOf(field), 1);
+        }
+
+        return isValid;
+      });
+      fixture.componentRef.setInput('field', 'date');
+      fixture.componentRef.setInput('model', testModel);
+      fixture.componentRef.setInput('min', '2026-11-05');
+      fixture.detectChanges();
+    });
+
+    it('should not write a date before min, and mark the field invalid', () => {
+      type('2026-11-01');
+
+      expect(testModel.date).toBe('2026-11-10');
+      expect(testModel.validationErrors).toEqual(['date']);
+      expect(fixture.nativeElement.querySelector('.dd-control').classList).toContain('is-invalid');
+      expect(input().getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('should let the validation rules mark an invalid text', () => {
+      type('abc');
+
+      expect(testModel.validationErrors).toEqual(['date']);
+      expect(fixture.nativeElement.querySelector('.dd-control').classList).toContain('is-invalid');
+
+      type('2026-11-12');
+
+      expect(testModel.date).toBe('2026-11-12');
+      expect(testModel.validationErrors).toEqual([]);
+    });
+
+    it('should not validate a field without validation rules', () => {
+      testModel.validationRules = {};
+      mockHelperService.validateField.mockClear();
+      type('abc');
+
+      expect(mockHelperService.validateField).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('withTime mode', () => {
+    interface TimedModel extends MockModel {
+      time: string;
+    }
+    let testModel: TimedModel;
+    let changed: ReturnType<typeof vi.fn>;
+    const input = (): HTMLInputElement => fixture.nativeElement.querySelector('input');
+    const pane = (): HTMLElement | null => document.querySelector('.cdk-overlay-pane');
+    const chip = (label: string): HTMLButtonElement =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.dd-picker-chip')).find(
+        (button) => button.textContent.trim() === label
+      );
+    const footerButton = (label: string): HTMLButtonElement =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.dd-picker-footer button')).find(
+        (button) => button.textContent.trim() === label
+      );
+    const fields = (): Array<HTMLInputElement> =>
+      Array.from(document.querySelectorAll('.dd-picker-fields input'));
+    const render = (inputs: Record<string, unknown> = {}): void => {
+      Object.entries({
+        field: 'date',
+        model: testModel,
+        withTime: true,
+        timeField: 'time',
+        ...inputs
+      }).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
+      fixture.detectChanges();
+    };
+    const open = (): void => {
+      input().click();
+      fixture.detectChanges();
+    };
+    const click = (element: HTMLElement): void => {
+      element.click();
+      fixture.detectChanges();
+    };
+    const typeIn = (field: HTMLInputElement, value: string): void => {
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      // a Monday
+      vi.setSystemTime(new Date(2026, 10, 9, 10, 30));
+      testModel = new MockModel().init({ date: '2026-11-20' }) as TimedModel;
+      testModel.time = '14:00';
+      changed = vi.fn();
+      component.changed.subscribe(changed);
+    });
+
+    it('should show the date and the time in the field', () => {
+      render();
+
+      expect(input().value).toBe('2026-11-20 14:00');
+
+      testModel.time = '';
+      detectChangesOf(fixture);
+
+      expect(input().value).toBe('2026-11-20');
+    });
+
+    it('should show the time without a date and read a missing time as empty', () => {
+      testModel.date = undefined;
+      render();
+
+      expect(input().value).toBe(' 14:00');
+
+      testModel.time = undefined;
+
+      expect(component.timeValue).toBe('');
+    });
+
+    it('should render the quick picks, the date and time fields and the footer', () => {
+      render();
+      open();
+      const labels = Array.from(document.querySelectorAll('.dd-picker-chip')).map((button) =>
+        button.textContent.trim()
+      );
+
+      expect(labels).toEqual(['Most', 'Holnap 9:00', 'Hétfő 9:00', 'Egyéni']);
+      expect(document.querySelector('.dd-picker-chips').getAttribute('role')).toBe('group');
+      expect(fields().map((field) => field.value)).toEqual(['2026-11-20', '14:00']);
+      expect(
+        Array.from(document.querySelectorAll('.dd-picker-fields label')).map((label) =>
+          label.textContent.trim()
+        )
+      ).toEqual(['Dátum', 'Idő']);
+      expect(footerButton('Mégse')).toBeDefined();
+      expect(footerButton('Alkalmaz')).toBeDefined();
+      expect(document.querySelector('.dd-picker-info')).not.toBeNull();
+    });
+
+    it('should write tomorrow and 09:00 with the "Holnap 9:00" quick pick', () => {
+      render();
+      open();
+      click(chip('Holnap 9:00'));
+
+      expect(chip('Holnap 9:00').getAttribute('aria-pressed')).toBe('true');
+      expect(chip('Most').getAttribute('aria-pressed')).toBe('false');
+      expect(fields().map((field) => field.value)).toEqual(['2026-11-10', '09:00']);
+      expect(testModel.date).toBe('2026-11-20');
+
+      click(footerButton('Alkalmaz'));
+
+      expect(testModel.date).toBe('2026-11-10');
+      expect(testModel.time).toBe('09:00');
+      expect(changed).toHaveBeenCalledExactlyOnceWith(testModel);
+      expect(pane()).toBeNull();
+      expect(document.activeElement).toBe(input());
+    });
+
+    it('should take now with "Most" and the next Monday with "Hétfő 9:00"', () => {
+      render();
+      open();
+      click(chip('Most'));
+
+      expect(fields().map((field) => field.value)).toEqual(['2026-11-09', '10:30']);
+
+      click(chip('Hétfő 9:00'));
+
+      expect(fields().map((field) => field.value)).toEqual(['2026-11-16', '09:00']);
+    });
+
+    it('should keep the values and focus the date field with "Egyéni"', () => {
+      render();
+      open();
+      click(chip('Egyéni'));
+
+      expect(chip('Egyéni').getAttribute('aria-pressed')).toBe('true');
+      expect(fields().map((field) => field.value)).toEqual(['2026-11-20', '14:00']);
+      expect(document.activeElement).toBe(fields()[0]);
+    });
+
+    it('should keep a picked day in the panel until it is applied with Enter', () => {
+      render();
+      open();
+      click(document.querySelector('[data-date="2026-11-25"]'));
+
+      expect(pane()).not.toBeNull();
+      expect(testModel.date).toBe('2026-11-20');
+      expect(fields()[0].value).toBe('2026-11-25');
+
+      typeIn(fields()[1], '08:15');
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+
+      fields()[1].dispatchEvent(enter);
+      fixture.detectChanges();
+
+      expect(enter.defaultPrevented).toBe(true);
+      expect(testModel.date).toBe('2026-11-25');
+      expect(testModel.time).toBe('08:15');
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(pane()).toBeNull();
+    });
+
+    it('should apply a typed date of the panel', () => {
+      render();
+      open();
+      typeIn(fields()[0], '2026-12-01');
+
+      expect(document.querySelector('[data-date="2026-12-01"]').getAttribute('aria-selected')).toBe(
+        'true'
+      );
+
+      fields()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      click(footerButton('Alkalmaz'));
+
+      expect(testModel.date).toBe('2026-12-01');
+      expect(testModel.time).toBe('14:00');
+    });
+
+    it('should not apply an invalid date or time', () => {
+      render({ max: '2026-12-31' });
+      open();
+      typeIn(fields()[1], '25:00');
+      click(footerButton('Alkalmaz'));
+
+      expect(fields()[1].getAttribute('aria-invalid')).toBe('true');
+      expect(pane()).not.toBeNull();
+
+      typeIn(fields()[1], '');
+      typeIn(fields()[0], '2027-01-01');
+      click(footerButton('Alkalmaz'));
+
+      expect(fields()[0].getAttribute('aria-invalid')).toBe('true');
+      expect(fields()[1].hasAttribute('aria-invalid')).toBe(false);
+
+      typeIn(fields()[0], 'abc');
+      click(footerButton('Alkalmaz'));
+
+      expect(fields()[0].getAttribute('aria-invalid')).toBe('true');
+      expect(testModel.date).toBe('2026-11-20');
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('should cancel with "Mégse" and with Escape', () => {
+      render();
+      open();
+      click(chip('Holnap 9:00'));
+      click(footerButton('Mégse'));
+
+      expect(pane()).toBeNull();
+      expect(testModel.date).toBe('2026-11-20');
+
+      open();
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+      fixture.detectChanges();
+
+      expect(pane()).toBeNull();
+      expect(testModel.time).toBe('14:00');
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('should use the given quick picks and footer label', () => {
+      render({
+        quickPicks: [{ label: 'Karácsony', date: '2026-12-24', time: '18:00' }],
+        applyLabel: 'Időzítés',
+        cancelLabel: 'Vissza'
+      });
+      open();
+      click(chip('Karácsony'));
+      click(footerButton('Időzítés'));
+
+      expect(footerButton('Vissza')).toBeUndefined();
+      expect(testModel.date).toBe('2026-12-24');
+      expect(testModel.time).toBe('18:00');
+    });
+
+    it('should keep the time of the panel for a quick pick without time', () => {
+      render({ quickPicks: [{ label: 'Szilveszter', date: () => '2026-12-31' }] });
+      open();
+      click(chip('Szilveszter'));
+
+      expect(fields().map((field) => field.value)).toEqual(['2026-12-31', '14:00']);
+    });
+
+    it('should render no chips for an empty quick pick list', () => {
+      render({ quickPicks: [] });
+      open();
+
+      expect(document.querySelector('.dd-picker-chips')).toBeNull();
+    });
+
+    it('should not write a date out of range applied in the panel', () => {
+      render({ min: '2026-11-05' });
+      component.onPanelApply({ date: '2026-11-01', time: '09:00' });
+
+      expect(testModel.date).toBe('2026-11-20');
+      expect(testModel.validationErrors).toEqual(['date']);
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('should validate the time field when it has validation rules', () => {
+      testModel.validationRules = { ...testModel.validationRules, time: ['required'] };
+      mockHelperService.validateField.mockImplementation((model, field) => field !== 'time');
+      render();
+      component.onPanelApply({ date: '2026-11-21', time: '' });
+
+      expect(mockHelperService.validateField).toHaveBeenCalledWith(testModel, 'time');
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('should write the date without a time field', () => {
+      render({ timeField: '' });
+      component.onPanelApply({ date: '2026-11-21', time: '09:00' });
+
+      expect(testModel.date).toBe('2026-11-21');
+      expect(testModel.time).toBe('14:00');
+      expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    it('should split a typed "<date> <time>"', () => {
+      render();
+      input().value = ' 2026-11-30  07:45 ';
+      input().dispatchEvent(new Event('change'));
+
+      expect(testModel.date).toBe('2026-11-30');
+      expect(testModel.time).toBe('07:45');
+
+      input().value = '2026-12-01';
+      input().dispatchEvent(new Event('change'));
+
+      expect(testModel.date).toBe('2026-12-01');
+      expect(testModel.time).toBe('');
+
+      fixture.componentRef.setInput('timeField', '');
+      input().value = '2026-12-02 10:00';
+      input().dispatchEvent(new Event('change'));
+
+      expect(testModel.date).toBe('2026-12-02');
+      expect(testModel.time).toBe('');
+    });
+  });
+
+  describe('selectDate', () => {
+    it('should write a date and an empty value', () => {
+      const testModel = new MockModel().init({ date: '2026-11-10' });
+      const changed = vi.fn();
+
+      component.changed.subscribe(changed);
+      component._field = 'date';
+      component.model = testModel;
+
+      component.selectDate('2026-11-11');
+
+      expect(testModel.date).toBe('2026-11-11');
+
+      component.selectDate(null);
+
+      expect(testModel.date).toBe('');
+      expect(changed).toHaveBeenCalledTimes(2);
+    });
+
+    it('should give no calendar value for an empty or invalid model value', () => {
+      const testModel = new MockModel().init({ date: '' });
+
+      component._field = 'date';
+      component.model = testModel;
+
+      expect(component.calendarValue).toBeNull();
+
+      testModel.date = 'abc';
+
+      expect(component.calendarValue).toBeNull();
+
+      testModel.date = 42 as unknown as string;
+
+      expect(component.calendarValue).toBeNull();
+
+      testModel.date = new Date(2026, 0, 2) as unknown as string;
+
+      expect(component.calendarValue).toBe('2026-01-02');
+      expect(component.timeValue).toBe('');
     });
   });
 });

@@ -1,0 +1,15 @@
+@use '../../../styles/color-mode';
+@use '../../../styles/form-control';
+@use '../../../styles/picker-panel';
+
+:host {
+  @include picker-panel.surface;
+}
+
+@include picker-panel.chips;
+@include picker-panel.fields;
+@include picker-panel.footer;
+
+.dd-picker-footer .dd-btn-neutral {
+  @include color-mode.neutral-button;
+}

@@ -1,0 +1,62 @@
+<div class="dd-calendar-header">
+  <button
+    type="button"
+    class="dd-calendar-nav"
+    [attr.aria-label]="previousMonthLabel"
+    (click)="previousMonth()"
+  >
+    <fa-icon [icon]="icon.previous" aria-hidden="true"></fa-icon>
+  </button>
+  <div class="dd-calendar-title" [id]="titleId" aria-live="polite">{{ title }}</div>
+  <button
+    type="button"
+    class="dd-calendar-nav"
+    [attr.aria-label]="nextMonthLabel"
+    (click)="nextMonth()"
+  >
+    <fa-icon [icon]="icon.next" aria-hidden="true"></fa-icon>
+  </button>
+</div>
+<div
+  class="dd-calendar-grid"
+  role="grid"
+  [attr.aria-labelledby]="titleId"
+  (keydown)="onGridKeydown($event)"
+  (mouseleave)="hoverChange.emit(null)"
+>
+  <div class="dd-calendar-row" role="row">
+    @for (weekday of weekdays; track weekday.long) {
+      <div class="dd-calendar-weekday" role="columnheader" [attr.aria-label]="weekday.long">
+        <abbr [title]="weekday.long">{{ weekday.short }}</abbr>
+      </div>
+    }
+  </div>
+  @for (week of weeks; track week[0].iso) {
+    <div class="dd-calendar-row" role="row">
+      @for (day of week; track day.iso) {
+        <button
+          type="button"
+          role="gridcell"
+          class="dd-calendar-day"
+          [class.is-today]="day.isToday"
+          [class.is-selected]="day.isSelected"
+          [class.is-outside]="day.isOutside"
+          [class.is-disabled]="day.isDisabled"
+          [class.is-range-start]="day.isRangeStart"
+          [class.is-range-end]="day.isRangeEnd"
+          [class.is-in-range]="day.isInRange"
+          [attr.data-date]="day.iso"
+          [attr.tabindex]="day.iso === activeDate ? 0 : -1"
+          [attr.aria-label]="day.label"
+          [attr.aria-current]="day.isToday ? 'date' : null"
+          [attr.aria-selected]="day.isSelected ? 'true' : null"
+          [attr.aria-disabled]="day.isDisabled ? 'true' : null"
+          (click)="select(day.iso)"
+          (mouseenter)="hoverChange.emit(day.iso)"
+        >
+          {{ day.day }}
+        </button>
+      }
+    </div>
+  }
+</div>

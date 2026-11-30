@@ -1,22 +1,31 @@
+@use '../../styles/form-field';
+@use '../../styles/form-control';
+
+// the colour preview is a small swatch at the start of the control
 .input-color-container {
-  width: 40px;
+  flex: none;
+  width: var(--dcms-size-icon, 1rem);
+  height: var(--dcms-size-icon, 1rem);
+  cursor: pointer;
+  border: 1px solid var(--dcms-control-border, var(--bs-border-color));
+  border-radius: var(--bs-border-radius-sm);
 }
 
 // ngx-color-picker renders its panel next to the input (cpUseRootViewContainer is off) with
 // unencapsulated, fixed light colours; this override follows the Bootstrap colour mode instead.
 :host ::ng-deep .color-picker {
-  color: var(--bs-body-color, #000);
-  background-color: var(--bs-body-bg, #fff);
-  border-color: var(--bs-border-color, #777);
+  color: var(--bs-body-color, CanvasText);
+  background-color: var(--bs-body-bg, Canvas);
+  border-color: var(--bs-border-color, GrayText);
 
   .arrow.arrow-bottom {
-    border-bottom-color: var(--bs-border-color, #777);
+    border-bottom-color: var(--bs-border-color, GrayText);
   }
 
   input {
-    color: var(--bs-body-color, #000);
-    background-color: var(--bs-body-bg, #fff);
-    border-color: var(--bs-border-color, #a9a9a9);
+    color: var(--bs-body-color, CanvasText);
+    background-color: var(--bs-body-bg, Canvas);
+    border-color: var(--bs-border-color, GrayText);
   }
 
   .preset-area .preset-label,
@@ -25,19 +34,19 @@
   .hsla-text .box div,
   .rgba-text .box div,
   .value-text .box div {
-    color: var(--bs-body-color, #555);
+    color: var(--bs-body-color, CanvasText);
   }
 
   .preset-area .preset-color,
   .selected-color {
-    border-color: var(--bs-border-color, #a9a9a9);
+    border-color: var(--bs-border-color, GrayText);
   }
 
   .cp-add-color-button-class:disabled {
-    color: var(--bs-secondary-color, #999);
+    color: var(--bs-secondary-color, GrayText);
   }
 
   .cp-remove-color-button-class {
-    background: var(--bs-body-bg, #fff);
+    background: var(--bs-body-bg, Canvas);
   }
 }

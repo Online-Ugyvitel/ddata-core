@@ -1,11 +1,8 @@
 // @ts-nocheck -- generated spec uses loosely typed mock models, events and private members
-import { Injector, ChangeDetectorRef, ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
+import { ElementRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting
-} from '@angular/platform-browser-dynamic/testing';
 import { DdataCoreModule, BaseModel } from '@netdjw/ddata-core';
+import { DdataUiInputModule } from '../../ddata-ui-input.module';
 import { DdataInputTimeComponent } from './time-input.component';
 import { InputHelperService } from '../../services/input/helper/input-helper.service';
 
@@ -25,12 +22,14 @@ describe('DdataInputTimeComponent', () => {
       getPrepend: vi.fn().mockName('InputHelperService.getPrepend'),
       getAppend: vi.fn().mockName('InputHelperService.getAppend'),
       isRequired: vi.fn().mockName('InputHelperService.isRequired'),
+      // the pure helpers of the real service, they do not use `this`
+      getErrorText: InputHelperService.prototype.getErrorText,
+      buildDescribedBy: InputHelperService.prototype.buildDescribedBy,
       randChars: vi.fn().mockName('InputHelperService.randChars')
     };
 
     TestBed.configureTestingModule({
-      declarations: [DdataInputTimeComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      imports: [DdataUiInputModule],
       providers: [{ provide: InputHelperService, useValue: spy }]
     }).compileComponents();
 
@@ -58,6 +57,8 @@ describe('DdataInputTimeComponent', () => {
   });
 
   afterEach(() => {
+    fixture.destroy();
+
     if (element && element.parentNode) {
       element.parentNode.removeChild(element);
     }
@@ -83,6 +84,10 @@ describe('DdataInputTimeComponent', () => {
       expect(component.format).toBe(24);
       expect(component.autoFocus).toBe(false);
       expect(component.showLabel).toBe(true);
+      expect(component.step).toBe(15);
+      expect(component.quickPicks).toEqual(['08:00', '09:00', '12:00', '15:00', '18:00']);
+      expect(component.min).toBeNull();
+      expect(component.max).toBeNull();
     });
 
     it('should initialize random string from helper service', () => {
@@ -490,7 +495,7 @@ describe('DdataInputTimeComponent', () => {
 
     it('should handle ngAfterViewInit when inputBox is null', () => {
       component.autoFocus = true;
-      component.inputBox = null as any;
+      component.inputBox = null;
 
       expect(() => component.ngAfterViewInit()).not.toThrow();
     });
@@ -509,11 +514,11 @@ describe('DdataInputTimeComponent', () => {
     it('should handle all class properties correctly', () => {
       // Test that all properties can be set and retrieved
       expect(component.inputClass).toBe('form-control');
-      expect(component.labelClass).toBe('col-12 col-md-3 px-0 col-form-label');
-      expect(component.inputBlockClass).toBe('col-12 d-flex px-0');
-      expect(component.inputBlockExtraClass).toBe('col-md-9');
+      expect(component.labelClass).toBe('form-label');
+      expect(component.inputBlockClass).toBe('dd-field-control');
+      expect(component.inputBlockExtraClass).toBe('');
       expect(component.viewOnlyClass).toBe('form-control border-0 bg-body-tertiary');
-      expect(component.wrapperClass).toBe('d-flex flex-wrap');
+      expect(component.wrapperClass).toBe('dd-field');
 
       // Test that changed event emitter is initialized
       expect(component.changed).toBeDefined();
@@ -591,7 +596,8 @@ describe('DdataInputTimeComponent', () => {
       component.setTime(picked);
 
       expect(model['start']).toBe('07:05');
-      expect(component.timeValue).toBe(picked);
+      expect(component.timeValue.getHours()).toBe(7);
+      expect(component.timeValue.getMinutes()).toBe(5);
       expect(helperServiceSpy.validateField).toHaveBeenCalledWith(model, 'start');
     });
 
@@ -609,15 +615,41 @@ describe('DdataInputTimeComponent', () => {
       expect(model['start']).toBe('00:00');
     });
 
-    it('should keep a typed string and parse it', () => {
-      const model = modelWith('');
+    it('should not write a string that is not a time and mark the field invalid', () => {
+      const model = modelWith('10:00');
 
       component.field = 'start';
       component.model = model;
       component.setTime('25:00');
 
-      expect(model['start']).toBe('25:00');
-      expect(component.timeValue).toBeNull();
+      expect(model['start']).toBe('10:00');
+      expect(model.validationErrors).toEqual(['start']);
+      expect(helperServiceSpy.validateField).not.toHaveBeenCalled();
+
+      component.setTime(' 9:30 ');
+
+      expect(model['start']).toBe('09:30');
+      expect(model.validationErrors).toEqual([]);
+      expect(component.timeValue.getHours()).toBe(9);
+    });
+
+    it('should create the validation errors of a model without them', () => {
+      const model = modelWith('');
+
+      model.validationErrors = undefined;
+      component.field = 'start';
+      component.model = model;
+      component.setTime('nem idő');
+
+      expect(model.validationErrors).toEqual(['start']);
+
+      component.setTime(new Date(Number.NaN));
+
+      expect(model.validationErrors).toEqual(['start']);
+    });
+
+    it('should not parse a model value with a period as the 24 hour time', () => {
+      expect(parsed('9:30 PM')).toBeNull();
     });
   });
 
@@ -635,20 +667,24 @@ describe('DdataInputTimeComponent', () => {
       Object.entries(inputs).forEach(([key, value]) => fixture.componentRef.setInput(key, value));
       fixture.detectChanges();
     };
+    const affixes = (): Array<string> =>
+      Array.from(element.querySelectorAll('.dd-control-affix:not(.dd-control-icon)')).map(
+        (affix: HTMLElement) => affix.textContent.trim()
+      );
 
     it('should render label, required mark, prepend and append and follow their changes', () => {
       render({ field: 'start', model: createModel() });
 
-      expect(element.querySelector('label').textContent).toContain('Test Label:');
+      expect(element.querySelector('label').textContent).toContain('Test Label');
       expect(element.querySelector('label span').textContent).toBe(' *');
-      expect(element.querySelector('.input-group-prepend').textContent.trim()).toBe('Prepend');
-      expect(element.querySelector('.input-group-append').textContent.trim()).toBe('Append');
+      expect(affixes()[0]).toBe('Prepend');
+      expect(affixes()[1]).toBe('Append');
 
       render({ labelText: 'Kezdés', prepend: 'P2', append: 'A2' });
 
-      expect(element.querySelector('label').textContent).toContain('Kezdés:');
-      expect(element.querySelector('.input-group-prepend').textContent.trim()).toBe('P2');
-      expect(element.querySelector('.input-group-append').textContent.trim()).toBe('A2');
+      expect(element.querySelector('label').textContent).toContain('Kezdés');
+      expect(affixes()[0]).toBe('P2');
+      expect(affixes()[1]).toBe('A2');
     });
 
     it('should hide the optional parts', () => {
@@ -658,8 +694,7 @@ describe('DdataInputTimeComponent', () => {
       render({ field: 'start', model: createModel(), showLabel: false });
 
       expect(element.querySelector('label')).toBeNull();
-      expect(element.querySelector('.input-group-prepend')).toBeNull();
-      expect(element.querySelector('.input-group-append')).toBeNull();
+      expect(element.querySelector('.dd-control-affix:not(.dd-control-icon)')).toBeNull();
     });
 
     it('should disable the input', () => {
@@ -695,23 +730,542 @@ describe('DdataInputTimeComponent', () => {
       render({ field: 'start', model });
       const input = (): HTMLInputElement => element.querySelector('input');
 
-      model['start'] = '';
+      input().value = '';
       input().dispatchEvent(new KeyboardEvent('keyup'));
       fixture.detectChanges();
 
-      expect(input().classList).toContain('invalid');
+      expect(model['start']).toBe('');
+      expect(input().getAttribute('aria-invalid')).toBe('true');
 
-      model['start'] = '12:00';
+      input().value = '12:00';
       input().dispatchEvent(new KeyboardEvent('keyup'));
       fixture.detectChanges();
 
-      expect(input().classList).not.toContain('invalid');
+      expect(model['start']).toBe('12:00');
+      expect(input().hasAttribute('aria-invalid')).toBe(false);
     });
 
     it('should focus the input on init when autoFocus is set', () => {
       render({ field: 'start', model: createModel(), autoFocus: true });
 
       expect(document.activeElement).toBe(element.querySelector('input'));
+    });
+  });
+
+  describe('form field skeleton', () => {
+    const FIELD = 'start';
+    const buildModel = (options: {
+      errors: Array<string>;
+      help?: string;
+      message?: string;
+    }): BaseModel => {
+      const model = new BaseModel();
+
+      model.fields = { start: { title: 'Start', label: 'Start', help: options.help } };
+      model.validationRules = { start: ['required'] };
+      model['start'] = '10:00';
+
+      model.validationErrors = options.errors;
+      model.getFieldErrorMessage = options.message ? () => options.message : undefined;
+
+      return model;
+    };
+    const query = (selector: string): HTMLElement => fixture.nativeElement.querySelector(selector);
+    const render = (extra: Record<string, unknown> = {}): void => {
+      Object.entries({ field: FIELD, model: buildModel({ errors: [] }), ...extra }).forEach(
+        ([key, value]) => fixture.componentRef.setInput(key, value)
+      );
+      fixture.detectChanges();
+    };
+    const describedBy = (): Array<string> =>
+      (query('input').getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+
+    it('should render the label above the .dd-control without a colon', () => {
+      render({});
+
+      expect(query('.dd-field > .dd-field-label-row > label.form-label')).not.toBeNull();
+      expect(query('label').textContent).not.toContain(':');
+      expect(query('.dd-field-control .dd-control input')).not.toBeNull();
+      expect(query('.dd-required').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('should render no label row without a label', () => {
+      render({ showLabel: false });
+
+      expect(query('label')).toBeNull();
+      expect(query('.dd-field-label-row')).toBeNull();
+    });
+
+    it('should render the help of the model and let helpText override it', () => {
+      render({ model: buildModel({ errors: [], help: 'Súgó a modellből' }) });
+
+      expect(query('.form-text').textContent.trim()).toBe('Súgó a modellből');
+      expect(describedBy()).toEqual([query('.form-text').id]);
+
+      fixture.componentRef.setInput('helpText', 'Súgó a sablonból');
+      fixture.detectChanges();
+
+      expect(query('.form-text').textContent.trim()).toBe('Súgó a sablonból');
+    });
+
+    it('should render the error message with the suggestion and the aria attributes', () => {
+      render({
+        model: buildModel({ errors: [FIELD], message: 'Hibás érték.' }),
+        errorSuggestion: 'Javítsd ki.'
+      });
+      const error = query('.invalid-feedback.d-flex');
+
+      expect(error.querySelector('span').textContent).toBe('Hibás érték. Javítsd ki.');
+      expect(error.querySelector('fa-icon').getAttribute('aria-hidden')).toBe('true');
+      expect(query('.dd-control').classList).toContain('is-invalid');
+      expect(query('input').getAttribute('aria-invalid')).toBe('true');
+      expect(describedBy()).toEqual([error.id]);
+
+      fixture.componentRef.setInput('errorText', 'Saját üzenet');
+      fixture.detectChanges();
+
+      expect(query('.invalid-feedback span').textContent).toBe('Saját üzenet Javítsd ki.');
+    });
+
+    it('should only mark the border when the model has no message', () => {
+      render({ model: buildModel({ errors: [FIELD] }) });
+
+      expect(query('.invalid-feedback')).toBeNull();
+      expect(query('.dd-control').classList).toContain('is-invalid');
+    });
+
+    it('should render nothing about errors and help for a valid field', () => {
+      render({ errorText: 'Nem látszhat' });
+
+      expect(query('.invalid-feedback')).toBeNull();
+      expect(query('.form-text')).toBeNull();
+      expect(query('input').hasAttribute('aria-invalid')).toBe(false);
+      expect(query('input').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('should render the size, the layout and the disabled state', () => {
+      render({ size: 'sm', layout: 'inline', disabled: true });
+
+      expect(query('.dd-control').classList).toContain('dd-control-sm');
+      expect(query('.dd-control').classList).toContain('is-disabled');
+      expect(query('.dd-field').classList).toContain('dd-field-inline');
+    });
+
+    it('should apply the overridden legacy classes', () => {
+      render({ wrapperClass: 'my-wrapper', labelClass: 'my-label', inputBlockClass: 'my-block' });
+
+      expect(query('.my-wrapper label.my-label')).not.toBeNull();
+      expect(query('.my-wrapper .my-block .dd-control')).not.toBeNull();
+    });
+
+    it('should render the clock icon as a button suffix inside the control', () => {
+      render({});
+      const button = query('.dd-control > button.dd-control-icon');
+
+      expect(button.classList).toContain('dd-control-button');
+      expect(button.getAttribute('aria-label')).toBe('Időválasztó megnyitása');
+      expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+      expect(button.querySelector('fa-icon').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('should not render the clock icon when showIcon is false or the field is disabled', () => {
+      render({ showIcon: false });
+
+      expect(query('.dd-control-icon')).toBeNull();
+
+      render({ showIcon: true, disabled: true });
+
+      expect(query('.dd-control-icon')).toBeNull();
+    });
+
+    it('should keep the label, the help and the error in the label column of the inline layout', () => {
+      render({
+        model: buildModel({ errors: [FIELD], message: 'Hibás idő.' }),
+        layout: 'inline',
+        helpText: 'Súgó'
+      });
+      const wrapper = query('.dd-field-inline');
+      const column = wrapper.querySelector(':scope > .dd-field-label-col');
+
+      expect(wrapper.children.length).toBe(2);
+      expect(wrapper.children[0]).toBe(column);
+      expect(wrapper.children[1].matches('.dd-field-block.dd-field-control')).toBe(true);
+      expect(Array.from(column.children).map((child) => child.classList[0])).toEqual([
+        'dd-field-label-row',
+        'form-text',
+        'invalid-feedback'
+      ]);
+      expect(describedBy()).toEqual([
+        column.querySelector('.form-text').id,
+        column.querySelector('.invalid-feedback').id
+      ]);
+    });
+
+    it('should render the help and the error after the control in the stacked layout', () => {
+      render({ model: buildModel({ errors: [FIELD], message: 'Hibás idő.' }), helpText: 'Súgó' });
+
+      expect(query('.dd-field-label-col')).toBeNull();
+      expect(
+        Array.from(query('.dd-field').children).map((child) =>
+          ['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback'].find((name) =>
+            child.classList.contains(name)
+          )
+        )
+      ).toEqual(['dd-field-label-row', 'dd-field-block', 'form-text', 'invalid-feedback']);
+    });
+  });
+
+  describe('time panel', () => {
+    let model: BaseModel;
+    let changed: ReturnType<typeof vi.fn>;
+    const input = (): HTMLInputElement => element.querySelector('input');
+    const iconButton = (): HTMLButtonElement => element.querySelector('button.dd-control-icon');
+    const pane = (): HTMLElement | null => document.querySelector('.cdk-overlay-pane');
+    const chip = (label: string): HTMLButtonElement =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.dd-picker-chips button')).find(
+        (button) => button.textContent.trim() === label
+      );
+    const footerButton = (label: string): HTMLButtonElement =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.dd-picker-footer button')).find(
+        (button) => button.textContent.trim() === label
+      );
+    const panelField = (name: 'hour' | 'minute'): HTMLInputElement =>
+      document.querySelector(`.dd-picker-fields input[id$="_${name}"]`);
+    const render = (inputs: Record<string, unknown> = {}): void => {
+      Object.entries({ field: 'start', model, ...inputs }).forEach(([key, value]) =>
+        fixture.componentRef.setInput(key, value)
+      );
+      fixture.detectChanges();
+    };
+    const click = (target: HTMLElement): void => {
+      target.click();
+      fixture.detectChanges();
+    };
+    const key = (
+      target: Element,
+      eventKey: string,
+      init: KeyboardEventInit = {}
+    ): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {
+        key: eventKey,
+        bubbles: true,
+        cancelable: true,
+        ...init
+      });
+
+      target.dispatchEvent(event);
+      fixture.detectChanges();
+
+      return event;
+    };
+    const type = (value: string): void => {
+      input().value = value;
+      input().dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      model = new BaseModel();
+      model.fields = { start: { title: 'Kezdés', label: 'Kezdés' } };
+      model['start'] = '';
+      helperServiceSpy.getLabel.mockReturnValue('Kezdés');
+      helperServiceSpy.getPrepend.mockReturnValue('');
+      helperServiceSpy.getAppend.mockReturnValue('');
+      changed = vi.fn();
+      component.changed.subscribe(changed);
+      document.body.appendChild(element);
+    });
+
+    it('should be a combobox that opens the panel in a .cdk-overlay-pane dialog on a click', () => {
+      render();
+
+      expect(input().getAttribute('role')).toBe('combobox');
+      expect(input().getAttribute('aria-haspopup')).toBe('dialog');
+      expect(input().getAttribute('aria-expanded')).toBe('false');
+      expect(input().hasAttribute('aria-controls')).toBe(false);
+      expect(pane()).toBeNull();
+
+      click(input());
+
+      expect(pane().classList).toContain('dd-picker-panel');
+      expect(pane().getAttribute('role')).toBe('dialog');
+      expect(pane().getAttribute('aria-modal')).toBe('false');
+      expect(pane().getAttribute('aria-label')).toBe('Idő választása: Kezdés');
+      expect(pane().style.minWidth).toBe('14rem');
+      expect(pane().querySelector('dd-time-panel .dd-time-panel-title').textContent.trim()).toBe(
+        'Idő választása'
+      );
+      expect(input().getAttribute('aria-expanded')).toBe('true');
+      expect(input().getAttribute('aria-controls')).toBe(component.panelId);
+      expect(pane().id).toBe(component.panelId);
+      expect(element.querySelector('.dd-control').classList).toContain('is-open');
+      // the focus is in the panel, on the hour field
+      expect(document.activeElement).toBe(panelField('hour'));
+    });
+
+    it('should name the panel "Idő választása" without a field label', () => {
+      helperServiceSpy.getLabel.mockReturnValue('');
+      render();
+      click(input());
+
+      expect(document.querySelector('[role="dialog"][aria-label="Idő választása"]')).toBe(pane());
+    });
+
+    it('should make the panel as wide as the field', () => {
+      render();
+      Object.defineProperty(element.querySelector('.dd-control'), 'offsetWidth', {
+        configurable: true,
+        value: 320
+      });
+      click(input());
+
+      expect(pane().style.width).toBe('320px');
+    });
+
+    it('should write a picked chip to the model, emit, close and focus the field', () => {
+      render();
+      click(input());
+      chip('09:00').focus();
+      click(chip('09:00'));
+
+      expect(model['start']).toBe('09:00');
+      expect(input().value).toBe('09:00');
+      expect(changed).toHaveBeenCalledExactlyOnceWith(model);
+      expect(pane()).toBeNull();
+      expect(component.isOpen).toBe(false);
+      expect(input().getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(input());
+    });
+
+    it('should press the chip of the current value', () => {
+      model['start'] = '12:00';
+      render();
+      click(iconButton());
+
+      expect(chip('12:00').getAttribute('aria-pressed')).toBe('true');
+      expect(chip('09:00').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('should apply the hour and the minute of the panel with the button', () => {
+      model['start'] = '10:00';
+      render({ step: 5 });
+      click(input());
+      key(panelField('minute'), 'ArrowUp');
+      click(footerButton('Alkalmaz'));
+
+      expect(model['start']).toBe('10:05');
+      expect(changed).toHaveBeenCalledExactlyOnceWith(model);
+      expect(pane()).toBeNull();
+      expect(document.activeElement).toBe(input());
+    });
+
+    it('should open with Alt+ArrowDown and keep one panel', () => {
+      render();
+
+      expect(key(input(), 'ArrowDown').defaultPrevented).toBe(false);
+      expect(pane()).toBeNull();
+      expect(key(input(), 'ArrowDown', { altKey: true }).defaultPrevented).toBe(true);
+      expect(pane()).not.toBeNull();
+
+      key(input(), 'ArrowDown', { altKey: true });
+
+      expect(document.querySelectorAll('.cdk-overlay-pane').length).toBe(1);
+    });
+
+    it('should toggle the panel with the clock icon button', () => {
+      render();
+      click(iconButton());
+
+      expect(pane()).not.toBeNull();
+      expect(iconButton().getAttribute('aria-expanded')).toBe('true');
+      expect(iconButton().getAttribute('aria-controls')).toBe(component.panelId);
+
+      click(iconButton());
+
+      expect(pane()).toBeNull();
+      expect(iconButton().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should close on Escape in the panel without a change and give the focus back', () => {
+      const outer = vi.fn();
+
+      model['start'] = '10:00';
+      render();
+      click(input());
+      document.addEventListener('keydown', outer);
+      const event = key(panelField('hour'), 'Escape');
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      expect(pane()).toBeNull();
+      expect(document.activeElement).toBe(input());
+      expect(model['start']).toBe('10:00');
+      expect(changed).not.toHaveBeenCalled();
+      document.removeEventListener('keydown', outer);
+    });
+
+    it('should cancel with the Mégse button', () => {
+      render();
+      click(input());
+      click(footerButton('Mégse'));
+
+      expect(pane()).toBeNull();
+      expect(document.activeElement).toBe(input());
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('should close only the panel on Escape in the field', () => {
+      const outer = vi.fn();
+
+      document.addEventListener('keydown', outer);
+      render();
+
+      expect(key(input(), 'Escape').defaultPrevented).toBe(false);
+      expect(outer).toHaveBeenCalledTimes(1);
+
+      click(input());
+      input().focus();
+
+      expect(key(input(), 'Escape').defaultPrevented).toBe(true);
+      expect(outer).toHaveBeenCalledTimes(1);
+      expect(pane()).toBeNull();
+      document.removeEventListener('keydown', outer);
+    });
+
+    it('should keep typing possible and keep a valid time that is not a chip', () => {
+      render();
+      click(input());
+      type('8:07');
+
+      expect(model['start']).toBe('08:07');
+      expect(input().value).toBe('08:07');
+      expect(changed).toHaveBeenCalledExactlyOnceWith(model);
+      expect(pane()).not.toBeNull();
+
+      // keys that do not change the text do nothing
+      type('08:07');
+
+      expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not write an invalid or an out of range text and mark the field invalid', () => {
+      model['start'] = '09:00';
+      render({ min: '08:00', max: '18:00' });
+      type('07:30');
+
+      expect(model['start']).toBe('09:00');
+      expect(model.validationErrors).toContain('start');
+      expect(element.querySelector('.dd-control').classList).toContain('is-invalid');
+      expect(input().getAttribute('aria-invalid')).toBe('true');
+
+      type('25:61');
+
+      expect(model['start']).toBe('09:00');
+      expect(model.validationErrors).toEqual(['start']);
+
+      type('18:01');
+
+      expect(model['start']).toBe('09:00');
+      expect(changed).not.toHaveBeenCalled();
+
+      // the same valid text as the model clears the mark
+      type('09:00');
+
+      expect(model.validationErrors).toEqual([]);
+      expect(element.querySelector('.dd-control').classList).not.toContain('is-invalid');
+      expect(changed).toHaveBeenCalledExactlyOnceWith(model);
+    });
+
+    it('should replace an invalid typed text with a picked time', () => {
+      model['start'] = '09:00';
+      render();
+      type('9:9');
+      click(input());
+      click(chip('09:00'));
+
+      expect(input().value).toBe('09:00');
+      expect(model.validationErrors).toEqual([]);
+    });
+
+    it('should disable the chips outside of min and max', () => {
+      render({ min: '08:30', max: '16:00' });
+      click(input());
+
+      expect(chip('08:00').getAttribute('aria-disabled')).toBe('true');
+      expect(chip('18:00').getAttribute('aria-disabled')).toBe('true');
+
+      click(chip('08:00'));
+
+      expect(model['start']).toBe('');
+      expect(pane()).not.toBeNull();
+    });
+
+    it('should show AM / PM in 12 hour format and keep the model 24 hour', () => {
+      model['start'] = '09:30';
+      render({ format: 12, quickPicks: ['12:00', '18:30'] });
+      click(input());
+
+      expect(document.querySelector('[role="radiogroup"]')).not.toBeNull();
+      expect(chip('12:00 PM')).toBeDefined();
+      expect(chip('6:30 PM')).toBeDefined();
+
+      click(document.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]);
+      click(footerButton('Alkalmaz'));
+
+      expect(model['start']).toBe('21:30');
+    });
+
+    it('should not open when disabled or view only', () => {
+      render({ disabled: true });
+      component.open();
+      key(input(), 'ArrowDown', { altKey: true });
+      click(input());
+
+      expect(pane()).toBeNull();
+      expect(iconButton()).toBeNull();
+
+      render({ disabled: false, isViewOnly: true });
+      component.open();
+      component.toggle();
+
+      expect(pane()).toBeNull();
+    });
+
+    it('should not open before the view is rendered', () => {
+      component.open();
+
+      expect(pane()).toBeNull();
+    });
+
+    it('should close the panel when the component is destroyed', () => {
+      render();
+      click(input());
+
+      expect(pane()).not.toBeNull();
+
+      fixture.destroy();
+
+      expect(pane()).toBeNull();
+    });
+
+    it('should not throw with a null model', () => {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      render({ model: null });
+
+      expect(() => {
+        click(input());
+        click(chip('08:00'));
+        component.close();
+      }).not.toThrow();
+      expect(pane()).toBeNull();
+    });
+
+    it('should copy the closest data-bs-theme of the field to the overlay pane', () => {
+      element.setAttribute('data-bs-theme', 'dark');
+      render();
+      click(input());
+
+      expect(pane().getAttribute('data-bs-theme')).toBe('dark');
     });
   });
 });

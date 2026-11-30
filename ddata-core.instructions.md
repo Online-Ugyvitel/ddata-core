@@ -1145,6 +1145,41 @@ proxy.searchWithoutPaginate(filterData).subscribe((results: Array<User>) => {
 });
 ```
 
+#### List endpoints
+
+`search()` and `searchWithoutPaginate()` take a `ListQueryInterface` (`term?`, `filters?`, `view?`,
+`sort?: { field, direction }`) as the `POST {r}/search` body. The other list endpoints exist only on the
+API (not for `use_localstorage` models); errors go through `handleError` (`DdataCoreError`).
+
+```typescript
+import { ID, ListQueryInterface } from '@netdjw/ddata-core';
+
+const query: ListQueryInterface = {
+  term: 'news',
+  view: 'active',
+  sort: { field: 'published_at', direction: 'desc' },
+  // a scalar, a list (IN) or a [from, to] range with null for an open end
+  filters: { lang_id: [1, 2], is_inactive: 0, published_at: ['2026-01-01 00:00', null] }
+};
+
+// POST {r}/search?page=1
+proxy.search(query, 1);
+// GET {r}/views?term=… -> Array<ListViewInterface>
+proxy.views(query);
+// GET {r}/facets?fields[]=lang_id&term=… -> ListFacetsInterface
+proxy.facets(['lang_id'], query);
+// GET {r}/7/neighbors?term=…&sort[field]=…&filters[lang_id][]=1 -> ListNeighborsInterface
+proxy.neighbors(7 as ID, query);
+// POST {r}/{id}/restore -> true
+proxy.restore(post);
+// POST {r}/multiple/restore {"data":[7,9]} -> true
+proxy.restoreMultiple([7, 9] as Array<ID>);
+// POST {r}/multiple/update {"data":[7,9],"values":{"is_inactive":1}} -> true
+proxy.updateMultiple([7, 9] as Array<ID>, { is_inactive: 1 });
+```
+
+In the GET parameters a boolean filter is sent as `1`/`0` and `null` as an empty value.
+
 ### Validator Service
 
 Comprehensive validation service with built-in rules.
@@ -1201,16 +1236,30 @@ export class MyService {
     this.notifications.showValidationError(model);
   }
 
-  // Watch notifications
-  watchNotifications() {
-    this.notifications.watch().subscribe(notifications => {
-      // Handle notification updates
+  // Every new notification exactly once (watch() is deprecated: it emits the whole list after every change)
+  showToasts() {
+    this.notifications.added().subscribe((notification: NotificationInterface) => {
+      // render it; call notification.action?.handler() on its button, then remove(notification)
+    });
+  }
+
+  offerUndo(post: Post) {
+    this.notifications.add('Törölve', 'A bejegyzés törölve.', 'success' as NotificationType, {
+      autoDeleteMs: 10000,
+      action: { label: 'Visszavonás', handler: () => this.restore(post) }
     });
   }
 }
 ```
 
 **Notification Types:** `success`, `info`, `warning`, `danger`
+
+**Automatic deletion:** off by default — a notification stays until `remove()` or `delete()` (the root
+`NOTIFICATION_CONFIG` factory gives `{ autoDeleteMs: null }`, and `new NotificationService()` without the token never
+deletes either). Enable it application-wide with `{ provide: NOTIFICATION_CONFIG, useValue: { autoDeleteMs: 5000 } }`
+or per notification with the `autoDeleteMs` option (the option wins over the configuration); `null` or `0` disables it.
+The timer deletes the notification by identity, so a manually removed one never makes it delete another.
+Each notification has a unique `id` and its effective `autoDeleteMs`; the service never runs the action handler.
 
 ### Spinner Service
 

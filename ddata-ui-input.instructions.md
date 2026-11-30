@@ -278,7 +278,7 @@ Instead of implementing these patterns repeatedly:
 
 **Date Picker Integration:**
 ```typescript
-// Instead of integrating ng-bootstrap datepicker manually
+// Instead of building a calendar overlay manually
 <dd-input-date [model]="event" field="startDate" format="DD/MM/YYYY"></dd-input-date>
 <!-- Automatically includes:
 - Calendar popup
@@ -442,9 +442,8 @@ export class User extends BaseModel {
 - **@fortawesome/angular-fontawesome** (>=0.7.0) - Icon components (used in checkbox, buttons)
 - **@fortawesome/fontawesome-svg-core** (>=1.2.30) - FontAwesome core library
 - **@fortawesome/free-solid-svg-icons** (>=5.14.0) - Solid icon set (check, square, calendar, clock icons)
-- **@ng-bootstrap/ng-bootstrap** (>=12.0.0) - Bootstrap components (date picker integration)
+- **@angular/cdk** (>=22.1.1 <23) - Overlay and a11y primitives of the calendar and time panels (`PickerOverlayService`)
 - **ngx-color-picker** (^20.0.0) - Advanced color picker with palettes and formats
-- **@dhutaryan/ngx-mat-timepicker** (^21.0.0) - Material Design time picker (replaces ngx-material-timepicker)
 
 **Utility Dependencies:**
 - **@netdjw/ddata-ui-common** (^0.1.20) - Shared UI utilities and base components
@@ -456,9 +455,8 @@ export class User extends BaseModel {
 
 - **@netdjw/ddata-core**: Without this, components won't have validation, field metadata, or model structure
 - **FontAwesome**: Provides consistent iconography across all input components
-- **ng-bootstrap**: Powers the professional date picker experience
+- **@angular/cdk**: Positions the picker panels (calendar, time) in an overlay that dialogs never clip
 - **ngx-color-picker**: Enables advanced color selection with RGB, HSL, HEX support  
-- **@dhutaryan/ngx-mat-timepicker**: Provides intuitive time selection with 12/24 hour formats
 - **moment**: Handles complex date operations and formatting consistently
 - **pluralize**: Enables intelligent word counting (e.g., "1 word" vs "2 words")
 
@@ -542,10 +540,18 @@ These properties work consistently across all input components:
 | `field` | `string` | `'isValid'` | Field name in the model to bind to |
 | `disabled` | `boolean` | `false` | Disables the input component |
 | `showLabel` | `boolean` | `true` | Shows/hides the field label |
-| `labelClass` | `string` | `'col-12 col-md-3 px-0 col-form-label'` | CSS classes for label element |
+| `labelClass` | `string` | `'form-label'` | CSS classes for label element |
 | `inputClass` | `string` | `'form-control'` | CSS classes for input element |
-| `wrapperClass` | `string` | `'d-flex flex-wrap'` | CSS classes for wrapper container |
+| `wrapperClass` | `string` | `'dd-field'` | CSS classes for wrapper container |
+| `inputBlockClass` | `string` | `'dd-field-control'` | CSS classes for the block around the `.dd-control` box |
+| `inputBlockExtraClass` | `string` | `''` | Deprecated, does nothing |
 | `labelText` | `string` | `''` | Override label text (ignores model.fields) |
+| `helpText` | `string` | `''` | Help text under the control; falls back to `model.fields[field].help` |
+| `errorText` | `string` | `''` | Error message of an invalid field; overrides `model.getFieldErrorMessage(field)` |
+| `errorSuggestion` | `string` | `''` | Second sentence of the error message, after a space |
+| `counterPlacement` | `'label' \| 'control'` | `'label'` | Counter in the label row (textarea: below the field) or inside the control box |
+| `size` | `'md' \| 'sm'` | `'md'` | Control height 32 px / 28 px (`.dd-control-sm`) |
+| `layout` | `'stacked' \| 'inline'` | `'stacked'` | `inline` (`.dd-field-inline`): label column (label, help, error) left, control right |
 
 ### **Standard Output Events (All Components)**
 
@@ -555,15 +561,22 @@ These properties work consistently across all input components:
 
 **Important:** The `changed` event only fires when validation passes. For invalid input, the event is not emitted, but the model field is still updated (allowing real-time validation feedback).
 
-### **Responsive Design Defaults**
+### **Form Field Skeleton Defaults**
 
-All components use Bootstrap responsive classes by default:
+The fields render the design's form field skeleton by default (no Bootstrap grid columns):
 
-- **Labels**: `col-12 col-md-3` (full width on mobile, 1/4 width on desktop)
-- **Inputs**: `col-12 col-md-9` (full width on mobile, 3/4 width on desktop)
-- **Wrapper**: `d-flex flex-wrap` (flexible layout that wraps on small screens)
+- **Wrapper**: `dd-field` - flex column: label row, control, help text, error message (4 px gap)
+- **Label**: `form-label` - above the control, 12 px / 600, no trailing colon; a required field gets an
+  `aria-hidden` asterisk (`.dd-required`) and `aria-required="true"` on the control
+- **Input block**: `dd-field-control` - holds the bordered `.dd-control` box (prepend, borderless input, append)
+- **Help / error**: `.form-text` and `.invalid-feedback.d-flex` with an icon; their ids are in `aria-describedby`
+  only while they are shown
+- **Inline layout**: `layout="inline"` adds `.dd-field-inline` (`flex-direction: row; justify-content:
+  space-between; align-items: flex-start`); the label row, the help and the error stand in a `.dd-field-label-col`
+  column on the left, the control on the right
 
-This provides mobile-first design without additional configuration.
+The styles use the `--dcms-*` design tokens with Bootstrap 5.3 fallbacks and no fixed colours. The old
+`wrapperClass` / `labelClass` / `inputBlockClass` values can still be passed to override the defaults.
 
 ## Components
 
@@ -619,7 +632,7 @@ This provides mobile-first design without additional configuration.
 <!-- ✓ Validation from user.validationRules.name -->
 <!-- ✓ Character counter (47/50) -->
 <!-- ✓ Error display when validation fails -->
-<!-- ✓ Responsive Bootstrap layout -->
+<!-- ✓ Form field skeleton: label above, help and error below -->
 <!-- ✓ Consistent styling across app -->
 <!-- ✓ Two-way binding with validation -->
 ```
@@ -648,11 +661,17 @@ This provides mobile-first design without additional configuration.
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `inputClass` | `string` | `'form-control'` | CSS classes for the input element |
-| `labelClass` | `string` | `'col-12 col-md-3 px-0 col-form-label'` | CSS classes for label element |
-| `inputBlockClass` | `string` | `'col-12 d-flex px-0'` | CSS classes for input container |
-| `inputBlockExtraClass` | `string` | `'col-md-9'` | Additional CSS classes when label is shown |
-| `viewOnlyClass` | `string` | `'form-control border-0 bg-light'` | CSS classes for view-only mode |
-| `wrapperClass` | `string` | `'d-flex flex-wrap'` | CSS classes for outer wrapper |
+| `labelClass` | `string` | `'form-label'` | CSS classes for label element |
+| `inputBlockClass` | `string` | `'dd-field-control'` | CSS classes for input container |
+| `inputBlockExtraClass` | `string` | `''` | Deprecated, does nothing |
+| `viewOnlyClass` | `string` | `'form-control border-0 bg-body-tertiary'` | CSS classes for view-only mode |
+| `wrapperClass` | `string` | `'dd-field'` | CSS classes for outer wrapper |
+| `helpText` | `string` | `''` | Help text under the control (falls back to `model.fields[field].help`) |
+| `errorText` | `string` | `''` | Error message, overrides `model.getFieldErrorMessage(field)` |
+| `errorSuggestion` | `string` | `''` | Second sentence of the error message |
+| `counterPlacement` | `'label' \| 'control'` | `'label'` | Counter (`N / M`) in the label row or inside the control box |
+| `size` | `'md' \| 'sm'` | `'md'` | Control height 32 px / 28 px |
+| `layout` | `'stacked' \| 'inline'` | `'stacked'` | `inline`: label column left, control right |
 
 #### Output Events
 
@@ -851,33 +870,39 @@ validationRules = {
 ### 2. DdataInputCheckboxComponent
 
 **Selector:** `dd-input-checkbox`
-**Purpose:** Checkbox input with customizable icons
+**Purpose:** Native `input[type=checkbox]` for a boolean field: a check box, or a switch (`role="switch"`) with `appearance="switch"`
 
 #### Inputs
 - `model: BaseModelInterface & FieldsInterface` - Data model (required)
 - `field: string` - Field name (default: 'isValid')
 - `disabled: boolean` - Disable checkbox (default: false)
-- `showLabel: boolean` - Show label (default: true)
-- `showLabelAfter: boolean` - Show label after checkbox (default: true)
-- `labelClass: string` - Label CSS class (default: 'col pl-2 col-form-label')
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex')
-- `iconOn: IconDefinition` - Icon when checked (default: faCheckSquare)
-- `iconOff: IconDefinition` - Icon when unchecked (default: faSquare)
+- `showLabel: boolean` - Show label; when `false` the label is the `aria-label` of the input (default: true)
+- `showLabelAfter: boolean` - `true`: label after the box; `false`: label above the box (default: true)
+- `appearance: 'check' | 'switch'` - Check box or switch (default: 'check')
+- `indeterminate: boolean` - Mixed state, bound to the DOM property (default: false)
+- `layout: 'stacked' | 'inline'` - `inline`: settings row, label left, switch at the right end (default: 'stacked')
+- `stateText: boolean` - Show "Igen" / "Nem" before the box (default: false); texts: `stateTextOn`, `stateTextOff`
+- `helpText`, `errorText`, `errorSuggestion: string` - Help and error text like the other fields
+- `inputClass: string` - Extra input CSS class (default: '')
+- `labelClass: string` - Label CSS class (default: 'form-check-label'; `form-label` above the box)
+- `wrapperClass: string` - Wrapper CSS class (default: 'form-check')
+- `iconOn` / `iconOff: IconDefinition` - Deprecated, do nothing
 
 #### Outputs
 - `changed: EventEmitter<boolean>` - Emitted when checkbox state changes
 
 #### Methods
-- `clicked(): void` - Handles checkbox click and toggles value
-- `getIcon(): IconDefinition` - Returns appropriate icon based on current state
+- `clicked(): void` - Toggles the value (not when disabled) and emits it
 
 #### Usage Example
 ```typescript
 // Template
-<dd-input-checkbox 
-  [model]="settingsModel" 
+<dd-input-checkbox
+  [model]="settingsModel"
   field="isEnabled"
-  [showLabelAfter]="true"
+  appearance="switch"
+  layout="inline"
+  [stateText]="true"
   (changed)="onToggleChanged($event)">
 </dd-input-checkbox>
 ```
@@ -893,15 +918,19 @@ validationRules = {
 - `disabled: boolean` - Disable input (default: false)
 - `type: string` - Input type (default: 'text')
 - `inputClass: string` - Input CSS class (default: 'form-control')
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
+- `labelClass: string` - Label CSS class (default: 'form-label')
+- `inputBlockClass: string` - Input block CSS class (default: 'dd-field-control')
+- `inputBlockExtraClass: string` - Deprecated, does nothing (default: '')
 - `showLabel: boolean` - Show label (default: true)
 - `autoFocus: boolean` - Auto focus on load (default: false)
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
+- `wrapperClass: string` - Wrapper CSS class (default: 'dd-field')
 - `append: string` - Text to append after input
 - `prepend: string` - Text to prepend before input
 - `labelText: string` - Override label text
+- `helpText`, `errorText`, `errorSuggestion: string` - Help and error text (default: '')
+- `counterPlacement: 'label' | 'control'` - Accepted for the common API, no counter here (default: 'label')
+- `size: 'md' | 'sm'` - Control height (default: 'md')
+- `layout: 'stacked' | 'inline'` - `inline`: label column left, control right (default: 'stacked')
 
 #### Outputs
 - `changed: EventEmitter<BaseModelInterface & FieldsInterface>` - Emitted when color changes
@@ -922,93 +951,108 @@ validationRules = {
 ### 4. DdataInputDateComponent
 
 **Selector:** `dd-input-date`
-**Purpose:** Date picker using ng-bootstrap datepicker
+**Purpose:** Date field with a calendar panel opened in a CDK overlay (`dd-calendar-panel` via `PickerOverlayService`); no `@ng-bootstrap/ng-bootstrap`. Typing stays possible, the panel is a convenience.
 
 #### Inputs
-- `model: BaseModelInterface & FieldsInterface` - Data model (required)
-- `field: string` - Field name (default: 'isValid')
-- `disabled: boolean` - Disable input (default: false)
-- `inputClass: string` - Input CSS class (default: 'form-control')
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
+- `model: BaseModelInterface & FieldsInterface` - Data model (required; `null` → empty `BaseModel`)
+- `field: string` - Field name (default: `''`; the string `'undefined'` → `'isValid'`)
+- `disabled: boolean` - Disable input, the panel does not open (default: false)
+- `isViewOnly: boolean` - Read-only `div`, the panel does not open (default: false)
 - `showLabel: boolean` - Show label (default: true)
 - `autoFocus: boolean` - Auto focus on load (default: false)
-- `isViewOnly: boolean` - Read-only mode (default: false)
-- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-light')
-- `buttonClass: string` - Button CSS class (default: 'input-group-prepend btn btn-light mb-0')
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
-- `format: string` - Date format (default: 'YYYY-MM-DD')
+- `showIcon: boolean` - Show the calendar icon button (default: true)
+- `format: string` - moment.js format of typed dates and string `min`/`max` (default: 'YYYY-MM-DD'); picked days are always `YYYY-MM-DD`
 - `separator: string` - Date separator (default: '-')
-- `labelApply: string` - Apply button label (default: 'OK')
-- `labelCancel: string` - Cancel button label (default: 'Cancel')
-- `position: 'left' | 'center' | 'right'` - Popup position (default: 'center')
-- `direction: 'up' | 'down'` - Popup direction (default: 'down')
-- `showIcon: boolean` - Show calendar icon (default: true)
-- `autoApply: boolean` - Auto apply selection (default: true)
-- `singleDatePicker: boolean` - Single date mode (default: true)
-- `moment: unknown` - Moment.js instance (default: moment)
-- `append: string` - Text to append after input
-- `prepend: string` - Text to prepend before input
+- `min` / `max: Date | string | null` - Inclusive limits (default: null); days outside are `aria-disabled` in the calendar, a typed date outside is not written and the field gets into `validationErrors`
+- `weekStart: 0 | 1` - First day of the week (default: 1 = Monday)
+- `withTime: boolean` - Date and time mode (default: false): quick pick chips, "Dátum" + "Idő" fields, `[ddPickerInfo]` slot, footer ("Mégse" + `applyLabel`)
+- `timeField: string` - Model time field, `HH:mm` (default: '')
+- `quickPicks: Array<DdQuickPick> | null` - Chips of `withTime` mode (default: null = "Most", "Holnap 9:00", "Hétfő 9:00", "Egyéni"; `[]` = none). `DdQuickPick = { label: string; date: string | (() => string); time?: string | (() => string) }`; an empty `date` keeps the panel values ("Egyéni")
+- `applyLabel: string` (default: 'Alkalmaz'), `cancelLabel: string` (default: 'Mégse') - `withTime` footer buttons
+- `openLabel: string` - Accessible name of the icon button (default: 'Naptár megnyitása')
+- `pickerLabel: string` - Panel name prefix, the panel is "`pickerLabel`: <label>" (default: 'Dátum választása')
+- `moment: typeof moment` - Moment.js instance (default: moment)
+- `append` / `prepend: string` - Suffix / prefix text inside the control
 - `labelText: string` - Override label text
+- `helpText`, `errorText`, `errorSuggestion: string`, `size: 'md' | 'sm'`, `layout: 'stacked' | 'inline'` - Form field skeleton
+- `inputClass` (default: 'form-control'), `labelClass` (default: 'form-label'), `inputBlockClass` (default: 'dd-field-control'), `wrapperClass` (default: 'dd-field'), `viewOnlyClass` (default: 'form-control border-0 bg-body-tertiary')
+- `buttonClass: string` - Class of the calendar icon button inside the control that opens the panel (default: 'dd-control-button')
+- Deprecated, accepted but without effect: `inputBlockExtraClass`, `labelApply` ('OK'), `labelCancel` ('Cancel'), `position` ('center'), `direction` ('down'), `autoApply` (true), `singleDatePicker` (true)
 
 #### Outputs
-- `changed: EventEmitter<BaseModelInterface & FieldsInterface>` - Emitted when date changes
+- `changed: EventEmitter<BaseModelInterface & FieldsInterface>` - Emitted when a picked (or, with `withTime`, applied) date is valid
 
 #### Methods
-- `change(value: NgbDate): void` - Handles date selection from calendar
-- `typeChange(event: Event): void` - Handles manual date input
+- `open()`, `close()`, `toggle()` - Panel control (click on the field, the icon button and Alt+ArrowDown open it)
+- `selectDate(value: string | null): void` - Writes `YYYY-MM-DD` (`null` = empty) to `model[field]`, validates, emits `changed`
+- `change(value: DateStructInterface): void` - **Deprecated**, `{ year, month, day }` → `selectDate`
+- `typeChange(event: Event): void` - Handles manual date input (with `withTime`: "<date> <time>")
+
+#### Behaviour
+- The field is `role="combobox"`, `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; the overlay pane is `role="dialog"`, `aria-modal="false"`, class `dd-picker-panel`, copies the closest `[data-bs-theme]`.
+- Calendar keys (APG Date Picker Dialog): arrows ±1 day / week, Home/End week start/end, PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick, Escape close. The focus goes to the selected (or today's) day on open and back to the field on close.
+- Escape closes only the panel (the event is stopped, a surrounding modal stays open); an outside click closes it; `ngOnDestroy` removes the overlay.
+- Hungarian names via `Intl` `hu-HU` ("2026. november", H K Sze Cs P Szo V, full date `aria-label`s); the month title is `aria-live="polite"`.
+- The package sets no global z-index; set it on `.cdk-overlay-container` in the application if needed.
 
 #### Usage Example
-```typescript
-// Template
-<dd-input-date 
-  [model]="eventModel" 
-  field="startDate"
-  format="DD/MM/YYYY"
-  [showIcon]="true"
-  (changed)="onDateChanged($event)">
+```html
+<dd-input-date [model]="post" field="publish_date" [min]="today" (changed)="onDateChanged($event)"></dd-input-date>
+
+<dd-input-date [model]="post" field="publish_date" [withTime]="true" timeField="publish_time" [min]="today">
+  <p ddPickerInfo>A bejegyzés az Időzített csoportba kerül, és nov. 10-én 9:00-kor jelenik meg.</p>
 </dd-input-date>
+
+<!-- date range for filters: two clicks in one calendar, reversed ranges are swapped -->
+<dd-input-date-range [model]="filter" field="date_from" endField="date_to"></dd-input-date-range>
 ```
+
+`dd-input-date-range` (`DdataInputDateRangeComponent`): inputs `model`, `field` (start), `endField` (end), `min`, `max`, `weekStart`, `showLabel`, `labelText`, `disabled`, `isViewOnly`, `withTime` + `timeField` + `endTimeField`, `quickPicks: Array<DdRangeQuickPick> | null` (default "Ma", "Elmúlt 7 nap", "Elmúlt 30 nap", "Ez a hónap"; `DdRangeQuickPick = { label; start; end }`, strings or functions), `separator` (' – '), `applyLabel` ('Alkalmaz'), `clearLabel` ('Törlés'), `startLabel` ('Kezdete'), `endLabel` ('Vége'), `openLabel`, `pickerLabel` ('Időszak választása') and the common field inputs of `dd-input`; output `changed` (when every field with validation rules is valid). "Törlés" empties both fields.
 
 ### 5. DdataInputTimeComponent
 
 **Selector:** `dd-input-time`
-**Purpose:** Time picker using ngx-material-timepicker
+**Purpose:** Time field (`HH:mm`, 24 hour in the model) with a CDK overlay time panel (`dd-time-panel`): quick pick chips,
+hour and minute fields, AM / PM in 12 hour format; no long time list and no third-party timepicker.
 
 #### Inputs
-- `model: BaseModelInterface & FieldsInterface` - Data model (required)
-- `field: string` - Field name (default: 'isValid')
-- `disabled: boolean` - Disable input (default: false)
-- `isViewOnly: boolean` - Read-only mode (default: false)
-- `type: string` - Input type (default: 'text')
-- `inputClass: string` - Input CSS class (default: 'form-control')
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
-- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-light')
-- `showLabel: boolean` - Show label (default: true)
-- `autoFocus: boolean` - Auto focus on load (default: false)
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
-- `format: 12 | 24` - Time format (default: 24)
-- `append: string` - Text to append after input
-- `prepend: string` - Text to prepend before input
-- `labelText: string` - Override label text
+- `model: BaseModelInterface & FieldsInterface` - Data model (required; `null` is logged and ignored)
+- `field: string` - Field name (`'undefined'` → 'isValid')
+- `format: 12 | 24` - Display format of the panel (default: 24); the model is always 24 hour `HH:mm`
+- `step: number` - Minutes of one ↑ / ↓ step in the minute field of the panel (default: 15)
+- `quickPicks: Array<string>` - Chips of the panel (default: `['08:00', '09:00', '12:00', '15:00', '18:00']`)
+- `min`, `max: string | null` - Earliest / latest allowed time, `HH:mm` inclusive (default: null); chips outside are `aria-disabled`
+- `pickerLabel` ('Idő választása'), `applyLabel` ('Alkalmaz'), `cancelLabel` ('Mégse'), `openLabel` ('Időválasztó megnyitása')
+- `showIcon: boolean` (default: true), `buttonClass: string` (default: 'dd-control-button') - The clock icon button
+- `disabled`, `isViewOnly`, `type` ('text'), `showLabel`, `autoFocus`, `append`, `prepend`, `labelText`
+- `inputClass` ('form-control'), `labelClass` ('form-label'), `inputBlockClass` ('dd-field-control'), `wrapperClass` ('dd-field'), `viewOnlyClass` ('form-control border-0 bg-body-tertiary'), `inputBlockExtraClass` (deprecated, does nothing)
+- `helpText`, `errorText`, `errorSuggestion: string`, `size: 'md' | 'sm'`, `layout: 'stacked' | 'inline'` - Form field skeleton (`inline`: label, help and error in the `.dd-field-label-col` on the left)
 
 #### Outputs
-- `changed: EventEmitter<unknown>` - Emitted when time changes
+- `changed: EventEmitter<unknown>` - Emitted with the model when a picked, applied or typed time is valid
 
 #### Methods
+- `open()`, `close()`, `toggle()` - The panel
+- `setTime(time: Date | string | null): void` - Writes `HH:mm` (a Date by its local time; '' / null empties), validates, emits; an invalid (`25:61`) or out of range time is not written and the field gets into `validationErrors`
 - `validateField(): void` - Validates the field and emits changed event if valid
-- `setTime(time: string): void` - Sets time value and validates
+
+#### Behaviour
+- The field is `role="combobox"`, `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`; a click, the clock icon button or Alt+↓ opens the panel (`role="dialog"`, `aria-modal="false"`, named "Idő választása: <label>"), not when `disabled` / `isViewOnly`.
+- Panel: chips (`aria-pressed` on the current value) → "Óra" → "Perc" (`inputmode="numeric"`, ↑/↓: one hour / `step` minutes, rolling over) → AM/PM `role="radiogroup"` (12 hour format) → "Mégse" / "Alkalmaz". A chip, Alkalmaz or Enter writes the model, emits `changed`, closes and focuses the field; Escape / Mégse closes without a change.
+- Typing (`keyup`) is always possible: a valid time is written at once (`8:07` → `08:07`), an invalid or out of range text is not written and marks the field invalid (`.is-invalid`).
+- The panel is as wide as the field, at least 14rem; tokens (`--dcms-*`) with Bootstrap fallbacks, `[data-bs-theme]` copied to the pane, no animation under `prefers-reduced-motion: reduce`.
+
+`dd-time-panel` (`DdataTimePanelComponent`) can be used alone: inputs `value` (`HH:mm`), `step`, `format`, `min`, `max`, `quickPicks`, `autoFocus`, `title`, `quickPicksLabel`, `hourLabel`, `minuteLabel`, `periodLabel`, `rangeLabel`, `applyLabel`, `cancelLabel`; outputs `valueChange: string` (24 hour `HH:mm`) and `cancelled`.
 
 #### Usage Example
-```typescript
-// Template
-<dd-input-time 
-  [model]="appointmentModel" 
+```html
+<dd-input-time
+  [model]="appointmentModel"
   field="startTime"
   [format]="12"
+  [step]="5"
+  min="08:00"
+  max="18:00"
   (changed)="onTimeChanged($event)">
 </dd-input-time>
 ```
@@ -1024,13 +1068,17 @@ validationRules = {
 - `inputClass: string` - Input CSS class (default: 'form-control')
 - `disabled: boolean` - Disable textarea (default: false)
 - `isViewOnly: boolean` - Read-only mode (default: false)
-- `labelClass: string` - Label CSS class (default: 'col-12 col-md-3 px-0 col-form-label')
-- `inputBlockClass: string` - Input block CSS class (default: 'col-12 d-flex px-0')
-- `inputBlockExtraClass: string` - Extra input block CSS class (default: 'col-md-9')
-- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-light')
+- `labelClass: string` - Label CSS class (default: 'form-label')
+- `inputBlockClass: string` - Input block CSS class (default: 'dd-field-control')
+- `inputBlockExtraClass: string` - Deprecated, does nothing (default: '')
+- `viewOnlyClass: string` - View-only CSS class (default: 'form-control border-0 bg-body-tertiary')
 - `showLabel: boolean` - Show label (default: true)
 - `autoFocus: boolean` - Auto focus on load (default: false)
-- `wrapperClass: string` - Wrapper CSS class (default: 'd-flex flex-wrap')
+- `wrapperClass: string` - Wrapper CSS class (default: 'dd-field')
+- `helpText`, `errorText`, `errorSuggestion: string` - Help and error text (default: '')
+- `counterPlacement: 'label' | 'control'` - `label`: the counter stays below the field on the right; `control`: inside the control box (default: 'label')
+- `size: 'md' | 'sm'` - Control height (default: 'md')
+- `layout: 'stacked' | 'inline'` - `inline`: label column left, control right (default: 'stacked')
 - `rows: string` - Number of rows (default: '5')
 - `enableCharacterCounter: boolean` - Enable character counting (default: false)
 - `enableWordCounter: boolean` - Enable word counting (default: false)
@@ -1141,7 +1189,7 @@ validationRules = {
 | `disabledAppearance` | `boolean` | `false` | Shows disabled styling without actually disabling |
 | `disableShowSelectedItems` | `boolean` | `false` | Hides selected items display in multiple mode |
 | `selectedElementsBlockClass` | `string` | `'col-12 d-flex flex-wrap px-0'` | CSS for selected items container |
-| `selectedElementsBlockExtraClass` | `string` | `'col-md-9 d-flex flex-wrap'` | Additional CSS for selected items |
+| `selectedElementsBlockExtraClass` | `string` | `'d-flex flex-wrap'` | Additional CSS for selected items (when the label is shown) |
 
 #### Deprecated Properties (Use `mode` instead)
 
@@ -1671,6 +1719,60 @@ export class MyComponent {
   [service]="searchService"
   [pageNumber]="0">
 </dd-search>
+```
+
+### 9. DdataAutocompleteComponent - Server-Side Search Field
+
+**Selector:** `dd-autocomplete`
+**Purpose:** Combobox (APG "Combobox with list autocomplete") whose options come from the caller's `search` function while
+typing; the picked item's ID is written to `model[field]`. An empty field lists the recent items, an optional footer
+creates a new item. New component: `dd-autocomplete-box`, `dd-autocomplete-select` and `dd-select [mode]="'autocomplete'"`
+are unchanged. Not a `ControlValueAccessor` (`[model]` + `field`). Doc: `src/doc/autocomplete-component.md`.
+
+#### Inputs
+- `model`, `field` - The model and the field of the ID (`model[field] = item[valueField]`, `null` on clear)
+- `search: (query: string) => Observable<Array<AutocompleteItem>>` - Required; the component does no HTTP of its own
+- `recent: (() => Observable<Array<AutocompleteItem>>) | null` (null) - Items of an empty field, under "Legutóbbiak"
+- `resolve: ((id: unknown) => Observable<AutocompleteItem | null>) | null` (null) - The item of an ID in the model that has no text yet
+- `createNew: AutocompleteCreateAction | null` (null) - `{ label, run(query): Observable<AutocompleteItem> | void }`, the "+ Új …" footer
+- `text` ('name'), `valueField` ('id'), `descriptionField` (null), `disabledField` ('disabled'), `disabledReasonField` ('disabledReason')
+- `itemTemplate: TemplateRef<AutocompleteItemContext> | null` - Own option layout (`$implicit`/`item`, `label`, `query`, `active`, `selected`, `disabled`)
+- `placeholder` (''), `disabled`, `isViewOnly`, `size: 'md' | 'sm'`, `layout: 'stacked' | 'inline'`
+- `minLength` (0), `debounce` (300), `maxResults` (8)
+- `emptyText` ('Nincs találat'), `loadingText` ('Betöltés…'), `searchErrorText` ('A keresés nem sikerült'), `recentHeading` ('Legutóbbiak'), `retryLabel` ('Újra'), `clearLabel` ('Kijelölés törlése'), `narrowSearchText` ('Szűkítsd a keresést'), `listLabel` ('Találatok')
+- Form field skeleton: `showLabel`, `labelText`, `prepend`, `append`, `autoFocus`, `helpText`, `errorText`, `errorSuggestion`, `wrapperClass` ('dd-field'), `labelClass` ('form-label'), `inputBlockClass` ('dd-field-control'), `inputClass` ('form-control'), `viewOnlyClass`, `inputBlockExtraClass` (deprecated)
+
+#### Outputs
+- `selected: EventEmitter<AutocompleteItem | null>` - The selected item, `null` on clear
+- `changed: EventEmitter<BaseModelInterface<unknown>>` - The model after a selection / clear, when the field is valid (or has no rules)
+- `created: EventEmitter<AutocompleteItem>` - The item of `createNew.run()` (it is selected too)
+- `queryChange: EventEmitter<string>` - The text at every change
+
+#### Methods
+- `open()`, `close()`, `selectItem(item)`, `clear()`, `retry()`
+
+#### Behaviour
+- `debounceTime(debounce)` + `distinctUntilChanged` (trimmed) + `switchMap`: only the last request's result is shown; under `minLength` nothing is requested.
+- A failing `search` is not swallowed: an error row with "Újra" (repeats the request); it is not a validation error (no `.is-invalid`).
+- States: loading (`aria-busy="true"`, spinner instead of the chevron, "Betöltés…"), empty („Nincs találat a(z) „…” kifejezésre.”), more than `maxResults` ("Szűkítsd a keresést" row), selected (× "Kijelölés törlése" button, the selected option gets a check mark and `aria-selected="true"` on reopening), disabled, invalid (`.is-invalid`, `aria-invalid`).
+- Keyboard: ↓ opens / next option, ↑ previous (above the first back to the input), Alt+↓ opens, Enter selects the active option (or creates when none is active), Escape closes (a second one clears the text and the selection; stopped, so a modal stays open), Tab closes without selecting. The DOM focus stays in the input (`aria-activedescendant`); `mousedown` in the panel is prevented.
+- Blur: closes without a selection, a changed text gets the selected text back, a field with validation rules is validated.
+- The panel: `PickerOverlayService` with `role: 'none'` (the pane has no role; the inner `role="listbox"` named "Találatok: <label>" holds the options, the status rows and the footer stand beside it); as wide as the field, at least 21.25rem; 12 px radius, `--bs-border-color` border, `--dcms-elevation`; `[data-bs-theme]` copied to the pane; no animation under `prefers-reduced-motion`.
+- A `role="status"` live region: "3 találat", "Nincs találat", "Betöltés…", the error, "Legutóbbiak: 2 elem".
+
+#### Usage Example
+```html
+<dd-autocomplete
+  [model]="partnerFilter"
+  field="partner_id"
+  labelText="Partner"
+  [search]="partnerSource.search"
+  [recent]="partnerSource.recent"
+  [resolve]="partnerSource.resolve"
+  [createNew]="{ label: 'Új partner', run: createPartner }"
+  descriptionField="email"
+  (selected)="partnerSource.remember($event)"
+></dd-autocomplete>
 ```
 
 ## Services
@@ -2634,12 +2736,19 @@ Unless noted otherwise, the symbols below are exported from `@netdjw/ddata-ui-in
 
 | Symbol | Kind | Selector / Notes | Exported by NgModule |
 |--------|------|------------------|----------------------|
-| `DdataUiInputModule` | NgModule | import once where inputs are used; provides `provideNativeDateTimeAdapter()` | - |
+| `DdataUiInputModule` | NgModule | import once where inputs are used; no providers (the picker panels need only `@angular/cdk`) | - |
 | `DdataInputComponent` | component | `dd-input` | yes |
 | `DdataInputCheckboxComponent` | component | `dd-input-checkbox` | yes |
 | `DdataInputColorComponent` | component | `dd-input-color` | yes |
 | `DdataInputDateComponent` | component | `dd-input-date` | yes |
+| `DdataInputDateRangeComponent` | component | `dd-input-date-range` | yes |
+| `DdataCalendarPanelComponent` | component | `dd-calendar-panel` (calendar grid: `value`, `min`, `max`, `weekStart`, `rangeStart`, `rangeEnd`, `autoFocus`; outputs `valueChange`, `monthChange`, `hoverChange`) | yes |
+| `PickerOverlayService` / `PickerOverlayRef` / `PickerOverlayConfigInterface` | service / class / interface | `open({ origin, template, viewContainerRef?, ariaLabel, role: 'dialog' \| 'listbox' \| 'none', panelClass?, id?, returnFocusTo?, width?, minWidth? })` → `PickerOverlayRef` (`closed`, `close(restoreFocus = true)`, `isOpen`, `id`, `updatePosition()`); CDK overlay below the field, closes on Escape / outside click; `role: 'none'` leaves the pane without a role and a name | - |
+| `DateStructInterface`, `DdQuickPick`, `DdRangeQuickPick`, `DdDateTimeValueInterface`, `DdDateRangeValueInterface`, `CalendarDayInterface` | models | date picker types | - |
 | `DdataInputTimeComponent` | component | `dd-input-time` | yes |
+| `DdataAutocompleteComponent` | component | `dd-autocomplete` (server-side search combobox; `search`, `recent`, `resolve`, `createNew`; outputs `selected`, `changed`, `created`, `queryChange`); its panel `dd-autocomplete-panel` is internal (declared, not exported) | yes |
+| `AutocompleteItem`, `AutocompleteCreateAction` / `AutocompleteCreateActionInterface`, `AutocompleteItemContext` / `AutocompleteItemContextInterface` | types | `dd-autocomplete` item, create action and `itemTemplate` context | - |
+| `DdataTimePanelComponent` | component | `dd-time-panel` (time panel: `value`, `step`, `format`, `min`, `max`, `quickPicks`, `autoFocus`, labels; outputs `valueChange`, `cancelled`) | yes |
 | `DdataTextareaComponent` | component | `dd-textarea` | yes |
 | `DdataSelectComponent` | component | `dd-select` (wrapper, delegates by `mode`) | yes |
 | `DdataSimpleSelectComponent` | component | `dd-simple-select` | yes |
@@ -2660,13 +2769,13 @@ Note: `ComponentRendererService` (`lib/services/select/component-renderer.servic
 
 ## Select Sub-Components
 
-`dd-select` renders one of the sub-components according to `mode: SelectType`. They can also be used directly. Shared inputs (all four select components): `wrapperClass='d-flex flex-wrap'`, `inputBlockClass='col-12 d-flex px-0'`, `inputBlockExtraClass='col-md-9'`, `labelClass='col-12 col-md-3 px-0 col-form-label'`, `showLabel=true`, `labelText=''`, `prepend=''`, `append=''`, `isRequired=false`, `disabled=false`, `disabledAppearance=false`, `addEmptyOption=true`, `model`, `field='id'`, `items: Array<unknown>=[]`, `text='name'`, `valueField='id'`. Shared outputs: `selected: EventEmitter<unknown>`, `selectModel: EventEmitter<unknown>`.
+`dd-select` renders one of the sub-components according to `mode: SelectType`. They can also be used directly. Shared inputs (all four select components): `wrapperClass='dd-field'`, `inputBlockClass='dd-field-control'`, `inputBlockExtraClass=''` (deprecated, does nothing), `labelClass='form-label'`, `helpText=''`, `errorText=''`, `errorSuggestion=''`, `counterPlacement='label'` (no counter in a select), `size='md'`, `layout='stacked'`, `chevronIcon=faChevronDown`, `showLabel=true`, `labelText=''`, `prepend=''`, `append=''`, `isRequired=false`, `disabled=false`, `disabledAppearance=false`, `addEmptyOption=true`, `model`, `field='id'`, `items: Array<unknown>=[]`, `text='name'`, `valueField='id'`. Shared outputs: `selected: EventEmitter<unknown>`, `selectModel: EventEmitter<unknown>`.
 
 | Component | Extra inputs | Extra outputs/methods | `unselectedText` default |
 |-----------|--------------|-----------------------|--------------------------|
 | `DdataSimpleSelectComponent` | - | `selectItem(): void` | `'Válassz'` |
 | `DdataAutocompleteSelectComponent` | - | `onInputFocus()`, `onInput(event)`, `onKeydown(event: KeyboardEvent)` (arrow/enter navigation), `selectItem(item, index?)`, `getOptionId(index)`, `getActiveDescendant()`; closes on outside click (`onClickOutside`) | `'Válassz vagy írj...'` |
-| `DdataMultipleSelectComponent` | `mode: SelectType='multiple'`, `disableShowSelectedItems=false`, `showIcon=false`, `selectedElementsBlockClass`, `selectedElementsBlockExtraClass`, `dialogSettings: DialogContentWithOptionsInterface` | `showModal()`, `hideModal()`, `deleteFromMultipleSelectedList(item)`, `getObjectFieldName()` | `'Válassz'` |
+| `DdataMultipleSelectComponent` | `mode: SelectType='multiple'`, `disableShowSelectedItems=false`, `showIcon=false`, `selectedElementsBlockClass`, `selectedElementsBlockExtraClass`, `dialogSettings: DialogContentWithOptionsInterface` | `showModal()`, `hideModal()`, `onTriggerKeydown(event)` (Enter/Space open the dialog), `deleteFromMultipleSelectedList(item)`, `getObjectFieldName()`; the `div[role=combobox]` trigger is focusable and named by the label through `aria-labelledby` (`aria-label` when `showLabel=false`) | `'Válassz'` |
 | `DdataMultipleSelectDialogComponent` | `settings`, `method: 'create-edit' \| 'list'='list'`, `mode`, `model`, `field`, `text`, `valueField`, `items`, `modalTitle='Dialog'` | output `selectionFinished`; `hideModal()` | - |
 
 ```html

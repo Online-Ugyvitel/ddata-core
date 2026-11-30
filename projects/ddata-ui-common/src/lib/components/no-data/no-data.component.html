@@ -1,9 +1,42 @@
-<div class="col-12 p-3">
-  <div class="border py-5 text-center inactive">
-    <p *ngIf="sentence.length === 0">{{ article }} {{ _text }} {{ i18n.no_data.label }}.</p>
-    <p *ngIf="sentence.length > 0">{{ sentence }}</p>
-    <p class="py-3 inactive">
-      <fa-icon [icon]="randomIcon" size="3x"></fa-icon>
-    </p>
+<div class="dd-no-data" [class]="'dd-no-data--' + variant" [attr.data-variant]="variant">
+  <span class="dd-no-data__icon" aria-hidden="true">
+    <fa-icon [icon]="resolvedIcon"></fa-icon>
+  </span>
+
+  <div class="dd-no-data__body">
+    <div class="dd-no-data__text" role="status" aria-live="polite">
+      @switch (headingLevel) {
+        @case (2) {
+          <h2 class="dd-no-data__title">{{ heading }}</h2>
+        }
+        @case (4) {
+          <h4 class="dd-no-data__title">{{ heading }}</h4>
+        }
+        @default {
+          <h3 class="dd-no-data__title">{{ heading }}</h3>
+        }
+      }
+
+      @if (description) {
+        <p class="dd-no-data__description">{{ description }}</p>
+      }
+    </div>
+
+    @if (suggestions?.length) {
+      <div class="dd-no-data__suggestions">
+        @for (suggestion of suggestions; track $index) {
+          <button type="button" class="dd-no-data__chip" (click)="selectSuggestion(suggestion)">
+            <span class="dd-no-data__chip-label">{{ suggestion.label }}</span>
+            @if (suggestion.count !== undefined && suggestion.count !== null) {
+              <span class="dd-no-data__chip-count">{{ suggestion.count }}</span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    <div class="dd-no-data__content"><ng-content select="[ddNoDataContent]"></ng-content></div>
+
+    <div class="dd-no-data__actions"><ng-content select="[ddNoDataActions]"></ng-content></div>
   </div>
 </div>
